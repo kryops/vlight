@@ -51,6 +51,9 @@ export default defineConfig({
             { patterns: ['**/shared/src/**', '@mdi/js'] },
           ],
           'import/no-nodejs-modules': 'error',
+          // Not yet supported by the React Compiler in oxc-transform-react
+          // (fixed upstream in oxc-project/oxc#29137, not yet released)
+          'logical-assignment-operators': ['error', 'never'],
         },
       },
       {

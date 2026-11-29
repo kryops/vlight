@@ -108,7 +108,7 @@ export function useFaderHotkeys(
       event.stopImmediatePropagation()
       if (event.repeat || pressed.includes(direction)) return
       pressed.push(direction)
-      frame ??= requestAnimationFrame(tick)
+      if (frame === null) frame = requestAnimationFrame(tick)
     }
 
     const keyup = (event: KeyboardEvent) => {

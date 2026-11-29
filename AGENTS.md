@@ -9,4 +9,4 @@ After changes, add VERY BRIEF changelog entries. Multi-turn refinements in one s
 
 If styles don't recompute correctly after changes, touch the file again; the Linaria cache is not perfect.
 
-Format code via `vp fmt`, NOT Prettier.
+Format code via `yarn format` (`vp fmt`), NOT Prettier.
