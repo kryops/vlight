@@ -20,7 +20,7 @@ import { masterDataMaps } from '../../services/masterdata'
 import { howLong } from '../../util/time'
 import { applyAction, revertStateChanges, StateChange } from '../actions'
 import { controlRegistry } from '../registry'
-import { isPaused, registerPauseHandler } from '../pause'
+import { isPaused, registerPauseHandler } from '../global'
 
 import { sequenceStates } from './state'
 

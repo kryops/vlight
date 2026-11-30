@@ -1,5 +1,5 @@
 import { FixtureOrder } from './fixture'
-import { EntityMembers } from './util'
+import { EntityMembers, GlobalSpeedSync } from './util'
 
 /** The path pattern of a {@link LiveMovement}. */
 export type LiveMovementPattern =
@@ -30,7 +30,7 @@ export interface LiveMovementPosition {
  *
  * Fine channels are not controlled.
  */
-export interface LiveMovement {
+export interface LiveMovement extends GlobalSpeedSync {
   /** The name of the movement. */
   name?: string
 
@@ -94,7 +94,11 @@ export interface LiveMovement {
    */
   offset: number
 
-  /** The duration of a whole cycle in seconds. */
+  /**
+   * The duration of a whole cycle in seconds.
+   *
+   * Not used while synced to the global speed (see {@link GlobalSpeedSync}).
+   */
   speed: number
 
   /**

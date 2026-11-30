@@ -82,6 +82,7 @@ function sendClientUpdate() {
         dmxMaster: apiState.dmxMaster,
         dmxMasterFade: apiState.dmxMasterFade,
         paused: apiState.paused,
+        globalSpeed: apiState.globalSpeed,
       }
     : {}
   Object.entries(apiState ?? {}).forEach(([key, value]) => {

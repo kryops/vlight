@@ -106,6 +106,38 @@ test('live memories can override other controls', async ({ app, universe }) => {
   await universe.expectChannels({ 3: 255, 4: 255, 7: 255, 8: 255 })
 })
 
+test('live memory gradients can move with the global speed', async ({
+  api,
+  app,
+}) => {
+  await api.send({
+    type: 'live-memory',
+    id: '1',
+    state: {
+      name: 'Green Pars',
+      on: false,
+      value: 255,
+      members: ['group:1'],
+      states: [
+        [{ channels: { m: 255, r: 255 } }, { channels: { m: 255, b: 255 } }],
+      ],
+    },
+  })
+  // make sure the page shows the arranged state
+  await app.page.reload()
+  const widget = app.widget('Green Pars')
+  const move = app.fader('Move', widget)
+  await expect(move.locator).toHaveAttribute('aria-valuetext', '30.00s')
+
+  // 30s / 0.5s global speed
+  const checkbox = widget.getByRole('checkbox', { name: 'Global speed' })
+  await checkbox.click()
+  await expect(move.locator).toHaveAttribute('aria-valuetext', '×64')
+
+  await checkbox.click()
+  await expect(move.locator).toHaveAttribute('aria-valuetext', '32.00s')
+})
+
 test('editing the scene states of a memory', async ({ app, universe }) => {
   await app.button('Edit memory', app.widget('Red Pars')).click()
   const dialog = app.dialog

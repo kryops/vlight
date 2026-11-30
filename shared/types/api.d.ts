@@ -217,6 +217,15 @@ export interface ApiPauseMessage {
   paused: boolean
 }
 
+/**
+ * Sets the global speed (duration of a beat in seconds) that live chases,
+ * live memories and live movements can opt in to.
+ */
+export interface ApiGlobalSpeedMessage {
+  type: 'global-speed'
+  speed: number
+}
+
 // Incoming messages
 
 /**
@@ -322,6 +331,7 @@ export type ApiInMessage<T extends EntityName = any> =
   | ApiResetStateMessage
   | ApiDmxMasterMessage
   | ApiPauseMessage
+  | ApiGlobalSpeedMessage
   | ApiButtonMessage
   | ApiSequenceMessage
   | ApiActionsMessage
@@ -412,6 +422,9 @@ export interface ApiStateMessage {
   /** Whether all continuously recomputing controls are globally paused. */
   paused: boolean
 
+  /** Global speed (duration of a beat in seconds), see {@link ApiGlobalSpeedMessage}. */
+  globalSpeed: number
+
   /**
    * Dictionary of the active state of all programmable buttons
    * (see {@link ApiButtonStateMessage.active}).
@@ -474,6 +487,7 @@ export type ApiOutMessage =
   | ApiLiveMovementMessage
   | ApiDmxMasterMessage
   | ApiPauseMessage
+  | ApiGlobalSpeedMessage
   | ApiButtonStateMessage
   | ApiSequenceStateMessage
   | ApiProjectSettingsMessage

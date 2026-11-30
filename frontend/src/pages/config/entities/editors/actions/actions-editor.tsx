@@ -35,6 +35,7 @@ import {
 import {
   ChannelsActionEditor,
   DmxMasterActionEditor,
+  GlobalSpeedActionEditor,
   GlobalControlActionEditor,
   SequenceActionEditor,
   ButtonActionEditor,
@@ -117,6 +118,8 @@ export function ActionContent({
       return <ChannelsActionEditor action={action} onChange={onChange} />
     case 'dmx-master':
       return <DmxMasterActionEditor action={action} onChange={onChange} />
+    case 'global-speed':
+      return <GlobalSpeedActionEditor action={action} onChange={onChange} />
     case 'global':
       return <GlobalControlActionEditor action={action} onChange={onChange} />
     case 'sequence':

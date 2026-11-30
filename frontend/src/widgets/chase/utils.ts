@@ -1,14 +1,9 @@
-import { ChaseColor, IdType, LiveChase } from '@vlight/types'
-import {
-  ensureBetween,
-  highestRandomValue,
-  lowestRandomValue,
-} from '@vlight/utils'
+import { ChaseColor, LiveChase } from '@vlight/types'
+import { getLiveChaseFadeRatio } from '@vlight/controls'
+import { highestRandomValue, lowestRandomValue } from '@vlight/utils'
 
-import { setLiveChaseState } from '../../api'
 import { getFixtureStateColor } from '../../util/fixtures'
-
-import { liveChaseMaxSpeed, liveChaseMinSpeed } from './constants'
+import { SyncedSpeedChange } from '../speed/synced-speed-fader'
 
 /**
  * Maps a chase color to a CSS color string or gradient
@@ -41,30 +36,17 @@ export function getChasePreviewColor(color: ChaseColor): string {
 }
 
 /**
- * Returns the state changes to apply when changing the speed of a live chase,
- * adjusting the fade time if it is locked to the speed.
+ * Returns the state changes to apply when changing the speed of a live chase.
+ *
+ * If the fade time is locked to the speed, its ratio is persisted
+ * (older states only contain the absolute fade time).
  */
 export function getLiveChaseSpeedChange(
   state: LiveChase,
-  speed: number
+  change: SyncedSpeedChange
 ): Partial<LiveChase> {
-  if (state.fadeLockedToSpeed && state.fade) {
-    return {
-      speed,
-      fade: ensureBetween(
-        (speed * state.fade) / state.speed,
-        liveChaseMaxSpeed,
-        liveChaseMinSpeed
-      ),
-    }
+  if (state.fadeLockedToSpeed && state.fadeRatio === undefined) {
+    return { ...change, fadeRatio: getLiveChaseFadeRatio(state) }
   }
-  return { speed }
-}
-
-export function updateLiveChaseSpeed(
-  id: IdType,
-  state: LiveChase,
-  speed: number
-): void {
-  setLiveChaseState(id, getLiveChaseSpeedChange(state, speed), true)
+  return change
 }

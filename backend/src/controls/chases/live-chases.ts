@@ -1,5 +1,7 @@
 import {
+  getLiveChaseFade,
   getLiveChaseFixtureStates,
+  getLiveChaseSpeed,
   LiveChaseProgress,
   mapFixtureMemberList,
 } from '@vlight/controls'
@@ -25,7 +27,12 @@ import {
 } from '../../services/universe'
 import { getChannelFromUniverseIndex } from '../../services/universe/utils'
 import { controlRegistry } from '../registry'
-import { isPaused, registerPauseHandler } from '../pause'
+import {
+  getGlobalSpeed,
+  isPaused,
+  registerGlobalSpeedHandler,
+  registerPauseHandler,
+} from '../global'
 import {
   addAllFixturesToOverrideWeights,
   createOverrideWeights,
@@ -195,15 +202,16 @@ function recomputeLiveChase(id: IdType, advance = true) {
   // - does not fade
   // - is turned off and not fading out (so the new state will be visible when turning it on again)
   // - is newly created
+  const fade = getLiveChaseFade(liveChase, getGlobalSpeed())
   if (
-    liveChase.fade &&
+    fade &&
     (liveChase.on || isUniverseActive(universe)) &&
     !isUniverseEmpty(universe)
   ) {
     // Each step fades from the current values in the full fade time,
     // finishing a bit early to reach the target when the fade time equals the step time
     const fadeOptions = {
-      fade: liveChase.fade - stepFadeLeadTime,
+      fade: fade - stepFadeLeadTime,
       restart: true,
     }
 
@@ -250,6 +258,8 @@ function addInterval(id: IdType, liveChase: LiveChase) {
   removeInterval(id)
   if (isPaused()) return
 
+  const speed = getLiveChaseSpeed(liveChase, getGlobalSpeed())
+
   const execute = () => {
     timeouts.delete(id)
     recomputeLiveChase(id)
@@ -257,14 +267,14 @@ function addInterval(id: IdType, liveChase: LiveChase) {
     const interval = setInterval(
       () => recomputeLiveChase(id),
       // max speed: 25 fps
-      Math.max(liveChase.speed * 1000, 40)
+      Math.max(speed * 1000, 40)
     )
 
     intervals.set(id, interval)
   }
 
   const lastExecution = preparedStates.get(id)?.computedTime ?? Date.now()
-  const nextExecution = lastExecution + liveChase.speed * 1000
+  const nextExecution = lastExecution + speed * 1000
   const timeToNextExecution = nextExecution - Date.now()
   if (timeToNextExecution < 0) execute()
   else timeouts.set(id, setTimeout(execute, timeToNextExecution))
@@ -381,7 +391,8 @@ function handleLiveChaseApiMessage(message: ApiLiveChaseMessage): boolean {
   } else if (
     !existing?.on ||
     existing?.stopped ||
-    existing?.speed !== liveChase.speed ||
+    getLiveChaseSpeed(existing, getGlobalSpeed()) !==
+      getLiveChaseSpeed(liveChase, getGlobalSpeed()) ||
     // re-align existing interval with step tap
     message.step
   ) {
@@ -425,6 +436,17 @@ function handlePauseChange(paused: boolean) {
   }
 }
 
+/** Re-aligns the intervals of all chases that are synced to the global speed. */
+function handleGlobalSpeedChange() {
+  if (isPaused()) return
+
+  for (const [id, liveChase] of liveChases) {
+    if (!liveChase.globalSpeed || (!intervals.has(id) && !timeouts.has(id)))
+      continue
+    addInterval(id, liveChase)
+  }
+}
+
 function reload(reloadState?: boolean) {
   if (!reloadState) return
 
@@ -438,6 +460,7 @@ function reload(reloadState?: boolean) {
 export function initLiveChases(): void {
   controlRegistry.register({ reload })
   registerPauseHandler(handlePauseChange)
+  registerGlobalSpeedHandler(handleGlobalSpeedChange)
   registerApiMessageHandler('live-chase', handleLiveChaseApiMessage)
 
   for (const [id, liveChase] of dictionaryToMap(

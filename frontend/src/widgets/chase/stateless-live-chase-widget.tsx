@@ -1,7 +1,14 @@
 import { IdType, LiveChase, ValueOrRandom } from '@vlight/types'
 import { css } from '@linaria/core'
 import { useMemo } from 'react'
-import { getLiveChaseActiveCount, mapFixtureMemberList } from '@vlight/controls'
+import {
+  getLiveChaseActiveCount,
+  getLiveChaseFade,
+  getLiveChaseFadeRatio,
+  getLiveChaseSpeed,
+  mapFixtureMemberList,
+} from '@vlight/controls'
+import { ensureBetween } from '@vlight/utils'
 
 import { setLiveChaseState } from '../../api'
 import { Widget, WidgetPassthrough } from '../../ui/containers/widget'
@@ -19,8 +26,12 @@ import { ValueOrRandomFader } from '../../ui/controls/fader/value-or-random-fade
 import { FaderWithContainer } from '../../ui/controls/fader/fader-with-container'
 import { useDeepEqualMemo } from '../../hooks/performance'
 import { faderHotkeys } from '../../hooks/fader-hotkeys'
-import { useMasterDataAndMaps } from '../../hooks/api'
+import { useApiState, useMasterDataAndMaps } from '../../hooks/api'
 import { cx } from '../../util/styles'
+import {
+  SyncedSpeedChange,
+  SyncedSpeedFader,
+} from '../speed/synced-speed-fader'
 
 import { LiveChaseWidgetColorControls } from './live-chase-widget-color-controls'
 import { getLiveChaseSpeedChange } from './utils'
@@ -72,18 +83,33 @@ export const StatelessLiveChaseWidget = ({
     onChange ??
     ((newState: Partial<LiveChase>) => setLiveChaseState(id, newState, true))
 
-  const changeSpeed = (speed: number) =>
-    update(getLiveChaseSpeedChange(state, speed))
+  const globalSpeed = useApiState('globalSpeed')
+  const effectiveSpeed = getLiveChaseSpeed(state, globalSpeed)
+  const effectiveFade = getLiveChaseFade(state, globalSpeed)
+
+  const changeSpeed = (change: SyncedSpeedChange) =>
+    update(getLiveChaseSpeedChange(state, change))
 
   const changeValue = (value: number) => update({ value })
 
   const changeFadeTime = (value: number) =>
-    update({
-      fade: state.fadeLockedToSpeed ? (value / 100) * state.speed : value,
-    })
+    update(
+      state.fadeLockedToSpeed ? { fadeRatio: value / 100 } : { fade: value }
+    )
 
+  // keep the effective fade time when switching
   const toggleFadeLockedToSpeed = () =>
-    update({ fadeLockedToSpeed: !state.fadeLockedToSpeed })
+    update(
+      state.fadeLockedToSpeed
+        ? {
+            fadeLockedToSpeed: false,
+            fade: ensureBetween(effectiveFade, 0, liveChaseMinSpeed),
+          }
+        : {
+            fadeLockedToSpeed: true,
+            fadeRatio: Math.min((state.fade ?? 0) / effectiveSpeed, 1),
+          }
+    )
 
   const light = useDeepEqualMemo(state.light)
 
@@ -144,15 +170,15 @@ export const StatelessLiveChaseWidget = ({
               hotkeys={faderHotkeys[0]}
               label="Value"
             />
-            <Fader
+            <SyncedSpeedFader
               min={liveChaseMinSpeed}
               max={liveChaseMaxSpeed}
               quadraticScale={liveChaseFaderQuadraticScale}
-              value={state.speed}
+              speed={state.speed}
+              sync={state}
               onChange={changeSpeed}
               hotkeys={faderHotkeys[1]}
-              label="Speed"
-              subLabel={`${state.speed.toFixed(2)}s`}
+              showToggle
             />
             <FaderWithContainer
               min={state.fadeLockedToSpeed ? 100 : liveChaseMinSpeed}
@@ -164,13 +190,15 @@ export const StatelessLiveChaseWidget = ({
               }
               value={
                 state.fadeLockedToSpeed
-                  ? ((state.fade ?? 0) / state.speed) * 100
+                  ? Math.min(getLiveChaseFadeRatio(state), 1) * 100
                   : (state.fade ?? 0)
               }
               onChange={changeFadeTime}
               hotkeys={faderHotkeys[2]}
               label="Fade"
-              subLabel={state.fade ? `${state.fade.toFixed(2)}s` : 'Instant'}
+              subLabel={
+                effectiveFade ? `${effectiveFade.toFixed(2)}s` : 'Instant'
+              }
               bottomIcon={state.fadeLockedToSpeed ? iconPercentage : iconTime}
               bottomIconTitle={
                 state.fadeLockedToSpeed

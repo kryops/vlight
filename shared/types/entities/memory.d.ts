@@ -1,5 +1,5 @@
 import { FixtureOrder, FixtureState, FixtureStateGradient } from './fixture'
-import { DbEntity, EntityMembers } from './util'
+import { DbEntity, EntityMembers, GlobalSpeedSync } from './util'
 
 /**
  * A state of a {@link MemoryScene}.
@@ -114,7 +114,7 @@ export interface MemoryState {
  *
  * It consists of a single scene that is directly displayed in the memory's widget.
  */
-export interface LiveMemory extends MemoryScene {
+export interface LiveMemory extends MemoryScene, GlobalSpeedSync {
   /** The name of the memory. */
   name?: string
 
@@ -146,6 +146,8 @@ export interface LiveMemory extends MemoryScene {
 
   /**
    * The speed the memory's gradient moves (in seconds).
+   *
+   * Not used while synced to the global speed (see {@link GlobalSpeedSync}).
    */
   gradientSpeed?: number
 

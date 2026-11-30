@@ -17,6 +17,7 @@ export const actionTypeNames: { [type in ActionType]: string } = {
   'live-movement': 'Movements',
   channels: 'Channels',
   'dmx-master': 'DMX Master',
+  'global-speed': 'Global Speed',
   global: 'Global Controls',
   sequence: 'Sequences',
   button: 'Buttons',
@@ -31,6 +32,7 @@ export function createAction(type: ActionType): Action {
     case 'channels':
       return { type, channels: {} }
     case 'dmx-master':
+    case 'global-speed':
       return { type }
     case 'global':
       return { type, control: 'all-off' }

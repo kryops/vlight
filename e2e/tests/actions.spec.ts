@@ -49,6 +49,31 @@ test('DMX master', async ({ api, app, universe }) => {
   await universe.expectChannels({ 1: 255 })
 })
 
+test('global speed', async ({ api, app }) => {
+  await addButton(api, { type: 'global-speed', speed: 1, revert: true })
+  await press(app)
+  const speed = app.fader('Speed', app.widget('Controls'))
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '1.00s')
+  await release(app)
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '0.50s')
+})
+
+test('global control: double speed', async ({ api, app }) => {
+  await addButton(api, { type: 'global', control: 'double-speed' })
+  await press(app)
+  const speed = app.fader('Speed', app.widget('Controls'))
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '0.25s')
+  await release(app)
+})
+
+test('global control: half speed', async ({ api, app }) => {
+  await addButton(api, { type: 'global', control: 'half-speed' })
+  await press(app)
+  const speed = app.fader('Speed', app.widget('Controls'))
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '1.00s')
+  await release(app)
+})
+
 test('global control: all off', async ({ api, app, universe }) => {
   await api.send({ type: 'fixture', id: 'dimmer', state: { on: true } })
   await api.send({ type: 'memory', id: '1', state: { on: true } })

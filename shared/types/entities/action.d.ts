@@ -76,11 +76,20 @@ export interface DmxMasterAction {
   fade?: number
 }
 
+/** Sets the global speed. */
+export interface GlobalSpeedAction {
+  type: 'global-speed'
+
+  /** Duration of a beat in seconds. */
+  speed?: number
+}
+
 /**
  * A global control:
  * - `all-off`: Turns all controls off
  * - `stop-all`: Stops all chases, movements, moving live memory gradients, and sequences
  * - `pause` / `resume` / `toggle-pause`: Changes the global pause state (which also pauses running sequences)
+ * - `double-speed` / `half-speed`: Doubles or halves the global speed
  */
 export type GlobalControl =
   | 'all-off'
@@ -88,6 +97,8 @@ export type GlobalControl =
   | 'pause'
   | 'resume'
   | 'toggle-pause'
+  | 'double-speed'
+  | 'half-speed'
 
 /** Triggers a global control. */
 export interface GlobalControlAction {
@@ -230,6 +241,7 @@ export interface NamedActionsAction {
 export type Action =
   | ChannelsAction
   | DmxMasterAction
+  | GlobalSpeedAction
   | GlobalControlAction
   | FixtureAction
   | FixtureGroupAction

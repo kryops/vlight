@@ -32,12 +32,18 @@ import { fixtureOrderEntries } from '../../ui/forms/fixture-order-entries'
 import {
   iconCenter,
   iconDelete,
+  iconGlobalSpeed,
   iconList,
   iconMovement,
   iconPositionPicker,
   iconRename,
 } from '../../ui/icons'
 import { buttonCancel, buttonOk, yesNo } from '../../ui/overlays/buttons'
+import { useApiState } from '../../hooks/api'
+import {
+  getGlobalSpeedSyncToggleChange,
+  SyncedSpeedFader,
+} from '../speed/synced-speed-fader'
 import {
   showDialog,
   showDialogWithReturnValue,
@@ -54,6 +60,10 @@ export const liveMovementMaxSpeed = 0.5
 /** Slowest speed (duration of a cycle in seconds). */
 export const liveMovementMinSpeed = 60
 const liveMovementFaderQuadraticScale = 1 / 4
+const liveMovementSpeedRange = {
+  min: liveMovementMinSpeed,
+  max: liveMovementMaxSpeed,
+}
 
 const previewSize = 36 * 4
 
@@ -148,7 +158,19 @@ export const StatelessLiveMovementWidget = ({
     ((newState: Partial<LiveMovement>) =>
       setLiveMovementState(id, newState, true))
 
+  const globalSpeed = useApiState('globalSpeed')
+
   const onTitleClick = () => update({ on: !state.on })
+
+  const toggleGlobalSpeed = () =>
+    update(
+      getGlobalSpeedSyncToggleChange(
+        state.speed,
+        state,
+        globalSpeed,
+        liveMovementSpeedRange
+      )
+    )
 
   const toggleStartStop = () =>
     update({
@@ -290,15 +312,13 @@ export const StatelessLiveMovementWidget = ({
             label="Time Offset"
             subLabel={`${Math.round(state.offset * 100)}%`}
           />
-          <Fader
-            min={liveMovementMinSpeed}
-            max={liveMovementMaxSpeed}
+          <SyncedSpeedFader
+            {...liveMovementSpeedRange}
             quadraticScale={liveMovementFaderQuadraticScale}
-            value={state.speed}
-            onChange={speed => update({ speed })}
+            speed={state.speed}
+            sync={state}
+            onChange={update}
             hotkeys={faderHotkeys[5]}
-            label="Speed"
-            subLabel={`${state.speed.toFixed(2)}s`}
           />
         </div>
 
@@ -308,6 +328,13 @@ export const StatelessLiveMovementWidget = ({
             title="Members"
             transparent
             onClick={editMembers}
+          />
+          <Button
+            icon={iconGlobalSpeed}
+            title="Global speed"
+            transparent
+            active={!!state.globalSpeed}
+            onClick={toggleGlobalSpeed}
           />
           <Button
             icon={iconPositionPicker}

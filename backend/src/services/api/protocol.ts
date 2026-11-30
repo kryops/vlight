@@ -38,6 +38,7 @@ export function getApiStateMessage({
   dmxMaster,
   dmxMasterFade,
   paused,
+  globalSpeed,
   buttons,
   sequences,
 }: {
@@ -55,6 +56,7 @@ export function getApiStateMessage({
   dmxMaster: number
   dmxMasterFade: number
   paused: boolean
+  globalSpeed: number
   buttons: Dictionary<boolean>
   sequences: Dictionary<SequenceState>
 }): ApiStateMessage {
@@ -74,6 +76,7 @@ export function getApiStateMessage({
     dmxMaster,
     dmxMasterFade,
     paused,
+    globalSpeed,
     buttons,
     sequences,
   }

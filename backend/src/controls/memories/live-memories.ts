@@ -3,7 +3,7 @@ import {
   mapFixtureMemberList,
   getMemberFixture,
   getMemorySceneStateInfo,
-  defaultLiveMemoryGradientSpeed,
+  getLiveMemoryGradientSpeed,
 } from '@vlight/controls'
 import {
   ApiLiveMemoryMessage,
@@ -37,7 +37,7 @@ import {
   Universe,
 } from '../../services/universe'
 import { controlRegistry } from '../registry'
-import { isPaused, registerPauseHandler } from '../pause'
+import { getGlobalSpeed, isPaused, registerPauseHandler } from '../global'
 import { createOverrideWeights, getOverrideScope } from '../override'
 
 /** A map containing all live memories. */
@@ -132,7 +132,7 @@ function processMovingGradients() {
     const oldOffset = gradientMovementOffsets.get(id) ?? 0
     const diff =
       1 /
-      (liveMemory.gradientSpeed ?? defaultLiveMemoryGradientSpeed) /
+      getLiveMemoryGradientSpeed(liveMemory, getGlobalSpeed()) /
       (1000 / gradientIntervalTime)
     const newOffset = overflowBetween(
       oldOffset + (liveMemory.gradientMovementInverted ? diff * -1 : diff),

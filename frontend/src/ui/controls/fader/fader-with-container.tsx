@@ -30,6 +30,9 @@ export interface FaderWithContainerProps {
   /** Secondary label displayed below the primary one. */
   subLabel?: string
 
+  /** Tooltip for the secondary label. Defaults to the {@link subLabel}. */
+  subLabelTitle?: string
+
   /** Label displayed at the bottom of the fader. */
   bottomLabel?: string
 

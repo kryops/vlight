@@ -1,4 +1,8 @@
-import { ChannelType, getLiveMovementFixturePositions } from '@vlight/controls'
+import {
+  ChannelType,
+  getLiveMovementFixturePositions,
+  getLiveMovementSpeed,
+} from '@vlight/controls'
 import { ApiLiveMovementMessage, IdType, LiveMovement } from '@vlight/types'
 import { dictionaryToMap, mergeObjects } from '@vlight/utils'
 
@@ -15,7 +19,7 @@ import {
 } from '../../services/universe'
 import { getUniverseIndex } from '../../services/universe/utils'
 import { controlRegistry } from '../registry'
-import { isPaused, registerPauseHandler } from '../pause'
+import { getGlobalSpeed, isPaused, registerPauseHandler } from '../global'
 import { createOverrideWeights } from '../override'
 
 /** A map containing all live movements. */
@@ -130,7 +134,13 @@ function processMovements() {
 
     const oldPhase = phases.get(id) ?? 0
     const newPhase =
-      (oldPhase + elapsedSeconds / Math.max(liveMovement.speed, 0.01)) % 1
+      (oldPhase +
+        elapsedSeconds /
+          Math.max(
+            getLiveMovementSpeed(liveMovement, getGlobalSpeed()),
+            0.01
+          )) %
+      1
     phases.set(id, newPhase)
 
     recomputeLiveMovement(id, liveMovement)

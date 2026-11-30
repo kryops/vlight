@@ -8,8 +8,10 @@ import {
   DmxMasterAction,
   IdType,
 } from '@vlight/types'
-import { deepEqual, mergeObjects, toArray } from '@vlight/utils'
+import { deepEqual, ensureBetween, mergeObjects, toArray } from '@vlight/utils'
 import {
+  globalSpeedMax,
+  globalSpeedMin,
   mapFixtureList,
   mergeFixtureStates,
   mergeMemoryStates,
@@ -85,7 +87,8 @@ const overlayKeysByActionType: Partial<
 > = {
   channels: ['channels'],
   'dmx-master': ['dmxMaster', 'dmxMasterFade'],
-  global: ['paused'],
+  'global-speed': ['globalSpeed'],
+  global: ['paused', 'globalSpeed'],
   fixture: ['fixtures'],
   'fixture-group': ['fixtureGroups'],
   memory: ['memories'],
@@ -205,6 +208,7 @@ function getActionKey(action: Action): string | undefined {
   switch (action.type) {
     case 'channels':
     case 'dmx-master':
+    case 'global-speed':
       return action.type
     case 'global':
       return ['pause', 'resume', 'toggle-pause'].includes(action.control)
@@ -401,6 +405,10 @@ export function recordApiMessage(message: ApiInMessage): boolean {
       })
       return true
 
+    case 'global-speed':
+      recordAction({ type: 'global-speed', speed: message.speed })
+      return true
+
     case 'fixture': {
       const ids = sortedIds(message.id)
       const state = getStateToRecord(
@@ -578,6 +586,20 @@ const recordingOverlay: ApiStateOverlay = (key, backendValue) => {
         if (action.control === 'pause') result = true
         else if (action.control === 'resume') result = false
         else if (action.control === 'toggle-pause') result = !result
+      }
+      return result
+    }
+
+    case 'globalSpeed': {
+      let result = value
+      for (const action of actions) {
+        if (action.type === 'global-speed' && action.speed !== undefined) {
+          result = action.speed
+        } else if (action.type === 'global') {
+          if (action.control === 'double-speed') result /= 2
+          else if (action.control === 'half-speed') result *= 2
+        }
+        result = ensureBetween(result, globalSpeedMax, globalSpeedMin)
       }
       return result
     }

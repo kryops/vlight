@@ -25,3 +25,20 @@ export interface Dictionary<T> {
  *   (only supported by memories and live chases)
  */
 export type EntityMembers = string[]
+
+/**
+ * Opt-in to use the global speed instead of a control's local speed.
+ *
+ * The local speed is kept to be restored when the sync is turned off.
+ */
+export interface GlobalSpeedSync {
+  /** Use the global speed instead of the local one. */
+  globalSpeed?: boolean
+
+  /**
+   * Factor the global speed is multiplied with (a power of 2, e.g. 1/4 or 8).
+   *
+   * Defaults to 1.
+   */
+  globalSpeedFactor?: number
+}

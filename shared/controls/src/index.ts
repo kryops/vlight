@@ -75,3 +75,20 @@ export {
   getSequenceStepTimes,
   getSequenceRunDuration,
 } from './sequences'
+export {
+  defaultGlobalSpeed,
+  globalSpeedMax,
+  globalSpeedMin,
+  globalSpeedFactorMinExponent,
+  globalSpeedFactorMaxExponent,
+  getSyncedSpeed,
+  ensureGlobalSpeedFactor,
+  getClosestGlobalSpeedFactor,
+  formatGlobalSpeedFactor,
+  getGlobalSpeedBpm,
+  getLiveChaseSpeed,
+  getLiveChaseFadeRatio,
+  getLiveChaseFade,
+  getLiveMovementSpeed,
+  getLiveMemoryGradientSpeed,
+} from './speed'

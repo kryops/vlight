@@ -1,6 +1,6 @@
 import { IdType, LiveChase } from '@vlight/types'
 
-import { setLiveChaseState, setLiveChaseStep } from '../../api'
+import { setGlobalSpeed, setLiveChaseState, setLiveChaseStep } from '../../api'
 import {
   iconDoubleSpeed,
   iconFullView,
@@ -13,6 +13,10 @@ import { Button } from '../../ui/buttons/button'
 import { useTapSync } from '../../hooks/speed'
 import { widgetTitleControls } from '../../ui/css/widget-controls'
 import { StartStopButton } from '../start-stop-button'
+import {
+  getMultipliedSpeedChange,
+  SyncedSpeedChange,
+} from '../speed/synced-speed-fader'
 
 import { getLiveChaseSpeedChange } from './utils'
 import { useSpeedBurst } from './use-speed-burst'
@@ -38,20 +42,25 @@ export const LiveChaseWidgetTopControls = ({
     onChange ??
     ((newState: Partial<LiveChase>) => setLiveChaseState(id, newState, true))
 
-  const updateSpeed = (speed: number) =>
-    update(getLiveChaseSpeedChange(state, speed))
+  const updateSpeed = (change: SyncedSpeedChange) =>
+    update(getLiveChaseSpeedChange(state, change))
 
   const { startSpeedBurst, stopSpeedBurst } = useSpeedBurst(id, state)
 
-  const tapSync = useTapSync(updateSpeed)
+  // When synced to the global speed, tapping syncs the global beat instead
+  const tapSync = useTapSync(speed =>
+    state.globalSpeed ? setGlobalSpeed(speed) : updateSpeed({ speed })
+  )
 
   const step = () => setLiveChaseStep(id)
 
+  const speedRange = { min: liveChaseMinSpeed, max: liveChaseMaxSpeed }
+
   const doubleSpeed = () =>
-    updateSpeed(Math.max(state.speed / 2, liveChaseMaxSpeed))
+    updateSpeed(getMultipliedSpeedChange(state.speed, state, 1 / 2, speedRange))
 
   const halfSpeed = () =>
-    updateSpeed(Math.min(state.speed * 2, liveChaseMinSpeed))
+    updateSpeed(getMultipliedSpeedChange(state.speed, state, 2, speedRange))
 
   const toggleStartStop = () =>
     update({
@@ -112,7 +121,7 @@ export const LiveChaseWidgetTopControls = ({
       &nbsp;&nbsp;
       <Button
         icon={iconSync}
-        title="Tap Sync"
+        title={state.globalSpeed ? 'Tap Sync (global speed)' : 'Tap Sync'}
         transparent
         onDown={tapSync}
         hotkey="n"

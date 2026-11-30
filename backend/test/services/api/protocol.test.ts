@@ -91,6 +91,7 @@ describe('api/protocol', () => {
         dmxMaster: 255,
         dmxMasterFade: 1,
         paused: false,
+        globalSpeed: 0.5,
         buttons: {},
         sequences: {},
       })
@@ -110,6 +111,7 @@ describe('api/protocol', () => {
       dmxMaster: 255,
       dmxMasterFade: 1,
       paused: false,
+      globalSpeed: 0.5,
       buttons: {},
       sequences: {},
     })

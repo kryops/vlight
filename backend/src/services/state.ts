@@ -11,6 +11,7 @@ import {
   MemoryState,
 } from '@vlight/types'
 import { mapToDictionary, logger } from '@vlight/utils'
+import { defaultGlobalSpeed } from '@vlight/controls'
 
 import { channelUniverse } from '../controls/channels'
 import { fixtureStates } from '../controls/fixtures'
@@ -20,7 +21,7 @@ import { howLong } from '../util/time'
 import { reloadControls } from '../controls'
 import { liveChases } from '../controls/chases/live-chases'
 import { liveMovements } from '../controls/movements/live-movements'
-import { isPaused } from '../controls/pause'
+import { getGlobalSpeed, isPaused } from '../controls/global'
 
 import {
   statePersistenceFlushInterval,
@@ -44,6 +45,7 @@ export interface PersistedState {
   dmxMaster: number
   dmxMasterFade: number
   paused: boolean
+  globalSpeed: number
 }
 
 const stateConfigFileName = 'state'
@@ -60,6 +62,7 @@ function getEmptyPersistedState(): PersistedState {
     dmxMaster: 255,
     dmxMasterFade: 0,
     paused: false,
+    globalSpeed: defaultGlobalSpeed,
   }
 }
 
@@ -94,6 +97,7 @@ function getCurrentState(): PersistedState {
     dmxMaster: getDmxMaster(),
     dmxMasterFade: getDmxMasterFade(),
     paused: isPaused(),
+    globalSpeed: getGlobalSpeed(),
   }
 }
 

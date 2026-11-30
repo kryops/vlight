@@ -11,6 +11,7 @@ import { Fader } from '../../ui/controls/fader/fader'
 import { flexWrap } from '../../ui/css/flex'
 import { baseline } from '../../ui/styles'
 import { cx } from '../../util/styles'
+import { useApiState } from '../../hooks/api'
 import { Button } from '../../ui/buttons/button'
 import {
   iconConfig,
@@ -29,6 +30,11 @@ import { FixtureListEditor } from '../../ui/forms/fixture-list-input'
 import { CheckboxLabel } from '../../ui/forms/checkbox'
 import { widgetTitleControls } from '../../ui/css/widget-controls'
 import { StartStopButton } from '../start-stop-button'
+import {
+  getGlobalSpeedSyncToggleChange,
+  SyncedSpeedChange,
+  SyncedSpeedFader,
+} from '../speed/synced-speed-fader'
 
 import { MemoryPreview } from './memory-preview'
 import { removeReferencesFromActions } from '../../pages/config/entities/action-references'
@@ -56,6 +62,9 @@ const rightColumn = css`
 const fader = css`
   margin: 0 ${baseline(2)};
 `
+
+/** Range of the gradient speed fader (in seconds). */
+const gradientSpeedRange = { min: 200, max: 0.25 }
 
 export interface EditLiveMemoryArgs {
   name?: string
@@ -130,8 +139,12 @@ export const StatelessLiveMemoryWidget = ({
     gradientMovementInverted,
     gradientIgnoreFixtureOffset,
     override,
+    globalSpeed: syncedToGlobalSpeed,
+    globalSpeedFactor,
     ...rawScene
   } = state
+  const sync = { globalSpeed: syncedToGlobalSpeed, globalSpeedFactor }
+  const globalSpeed = useApiState('globalSpeed')
   const scene = useDeepEqualMemo(rawScene)
   const scenes = useMemo(() => [scene], [scene])
 
@@ -141,8 +154,18 @@ export const StatelessLiveMemoryWidget = ({
 
   const changeValue = (value: number) => update({ value })
 
-  const changeGradientSpeed = (newSpeed: number) =>
-    update({ gradientSpeed: newSpeed })
+  const changeGradientSpeed = ({ speed, ...change }: SyncedSpeedChange) =>
+    update({ ...change, ...(speed !== undefined && { gradientSpeed: speed }) })
+
+  const toggleGlobalSpeed = () =>
+    changeGradientSpeed(
+      getGlobalSpeedSyncToggleChange(
+        gradientSpeed,
+        sync,
+        globalSpeed,
+        gradientSpeedRange
+      )
+    )
 
   const toggleOn = () => update({ on: !state.on })
 
@@ -277,6 +300,13 @@ export const StatelessLiveMemoryWidget = ({
               >
                 Same offset
               </CheckboxLabel>
+              <CheckboxLabel
+                value={syncedToGlobalSpeed}
+                onChange={toggleGlobalSpeed}
+                title="Moves with a multiple of the global speed instead of its own speed"
+              >
+                Global speed
+              </CheckboxLabel>
             </>
           )}
         </div>
@@ -292,16 +322,15 @@ export const StatelessLiveMemoryWidget = ({
           ariaLabel="Value"
         />
         {hasGradient && (
-          <Fader
+          <SyncedSpeedFader
             className={fader}
-            max={0.25}
-            min={200}
+            {...gradientSpeedRange}
             quadraticScale={1 / 5}
-            value={gradientSpeed}
+            speed={gradientSpeed}
+            sync={sync}
             onChange={changeGradientSpeed}
             hotkeys={faderHotkeys[1]}
             label="Move"
-            subLabel={`${gradientSpeed.toFixed(2)}s`}
           />
         )}
       </div>

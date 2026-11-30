@@ -5,12 +5,18 @@ import {
   DmxMasterAction,
   GlobalControl,
   GlobalControlAction,
+  GlobalSpeedAction,
   IdType,
   NamedActionsAction,
   SequenceAction,
   SequenceControl,
 } from '@vlight/types'
 import { createRangeArray, ensureBetween } from '@vlight/utils'
+import {
+  getGlobalSpeedBpm,
+  globalSpeedMax,
+  globalSpeedMin,
+} from '@vlight/controls'
 import { useCallback, useState } from 'react'
 
 import { useApiState, useMasterDataAndMaps } from '../../../../../hooks/api'
@@ -27,7 +33,7 @@ import { faderContainer } from '../../../../../ui/css/fader-container'
 import { Label } from '../../../../../ui/forms/label'
 import { Select, SelectEntry } from '../../../../../ui/forms/select'
 import { NumberInput } from '../../../../../ui/forms/typed-input'
-import { iconFader, iconGlobal } from '../../../../../ui/icons'
+import { iconFader, iconGlobal, iconGlobalSpeed } from '../../../../../ui/icons'
 import { baseline } from '../../../../../ui/styles'
 
 import { getChangedValues } from './action-utils'
@@ -172,12 +178,52 @@ export function DmxMasterActionEditor({
   )
 }
 
+/**
+ * Editor for actions that set the global speed.
+ */
+export function GlobalSpeedActionEditor({
+  action,
+  onChange,
+}: ActionEditorProps<GlobalSpeedAction>) {
+  const globalSpeed = useApiState('globalSpeed')
+  const speed = action.speed ?? globalSpeed
+
+  return (
+    <>
+      <div className={widgetContainer}>
+        <Widget icon={iconGlobalSpeed} title="Global Speed">
+          <div className={faderContainer}>
+            <Fader
+              min={globalSpeedMin}
+              max={globalSpeedMax}
+              quadraticScale={1 / 3}
+              value={speed}
+              onChange={newSpeed =>
+                newSpeed !== speed && onChange({ ...action, speed: newSpeed })
+              }
+              label="Speed"
+              subLabel={`${speed.toFixed(2)}s`}
+              subLabelTitle={`${getGlobalSpeedBpm(speed)} BPM`}
+            />
+          </div>
+        </Widget>
+      </div>
+      <StateChangesList
+        state={action.speed !== undefined ? { speed: action.speed } : {}}
+        onChange={newState => onChange({ ...action, speed: newState.speed })}
+      />
+    </>
+  )
+}
+
 const globalControlEntries: SelectEntry<GlobalControl>[] = [
   { value: 'all-off', label: 'All off' },
   { value: 'stop-all', label: 'Stop all' },
   { value: 'pause', label: 'Pause' },
   { value: 'resume', label: 'Resume' },
   { value: 'toggle-pause', label: 'Toggle pause' },
+  { value: 'double-speed', label: 'Double global speed' },
+  { value: 'half-speed', label: 'Half global speed' },
 ]
 
 /**

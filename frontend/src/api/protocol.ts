@@ -23,6 +23,7 @@ import {
   LiveMovement,
   ApiDmxMasterMessage,
   ApiPauseMessage,
+  ApiGlobalSpeedMessage,
   ApiButtonMessage,
   ApiSequenceMessage,
   SequenceControl,
@@ -199,6 +200,13 @@ export function getApiPauseMessage(paused: boolean): ApiPauseMessage {
   return {
     type: 'pause',
     paused,
+  }
+}
+
+export function getApiGlobalSpeedMessage(speed: number): ApiGlobalSpeedMessage {
+  return {
+    type: 'global-speed',
+    speed,
   }
 }
 

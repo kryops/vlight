@@ -34,7 +34,7 @@ vi.mock('../../src/services/api/registry', () => ({
 vi.mock('../../src/controls/registry', () => ({
   controlRegistry: { register: vi.fn<() => void>() },
 }))
-vi.mock('../../src/controls/pause', () => ({
+vi.mock('../../src/controls/global', () => ({
   isPaused: () => mocks.paused,
   registerPauseHandler: (handler: (paused: boolean) => void) =>
     (mocks.pauseHandler = handler),

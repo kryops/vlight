@@ -17,7 +17,7 @@ import { fixtureGroupStates } from '../fixture-groups'
 import { liveMemories, memoryStates } from '../memories'
 import { liveChases } from '../chases/live-chases'
 import { liveMovements } from '../movements/live-movements'
-import { isPaused } from '../pause'
+import { getGlobalSpeed, isPaused } from '../global'
 import { sequenceStates } from '../sequences/state'
 import { buttonStates } from '../buttons/state'
 import { masterDataMaps } from '../../services/masterdata'
@@ -113,6 +113,24 @@ export const pauseAdapter: StateAdapter<PauseState> = {
   set: (_id, state) => {
     if (state.paused === undefined) return
     handleApiMessage({ type: 'pause', paused: state.paused })
+  },
+}
+
+/** State of the global speed. */
+export interface GlobalSpeedState {
+  speed: number
+}
+
+/** ID of the single global speed entity. */
+export const globalSpeedId = 'global-speed'
+
+export const globalSpeedAdapter: StateAdapter<GlobalSpeedState> = {
+  name: 'global speed',
+  getIds: () => [globalSpeedId],
+  get: () => ({ speed: getGlobalSpeed() }),
+  set: (_id, state) => {
+    if (state.speed === undefined) return
+    handleApiMessage({ type: 'global-speed', speed: state.speed })
   },
 }
 

@@ -2,8 +2,6 @@
 
 ## Roadmap
 
-- Speed/Fade control
-  - Global vs local speed
 - Fixture Selection
   - Select by mapping (e.g. all color fixtures)
 - Memories

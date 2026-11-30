@@ -156,6 +156,45 @@ test('fade time can be relative to the speed', async ({ app }) => {
   await expect(fade.locator).toHaveAttribute('aria-valuetext', '0.25s')
 })
 
+test('live chases can use the global speed', async ({ app }) => {
+  const widget = app.widget(chase)
+  const speed = app.fader('Speed', widget)
+  const fade = app.fader('Fade', widget)
+
+  // relative fade time follows the global speed as well
+  await app
+    .button('Absolute fade time (click for relative to speed)', widget)
+    .click()
+  await fade.dragTo(0.5)
+  await expect(fade.locator).toHaveAttribute('aria-valuetext', '0.50s')
+
+  // the factor closest to the local speed (1s) is chosen
+  await app.button('Local speed (click for global speed)', widget).click()
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '×2')
+  await expect(widget.getByTitle('×2 global speed: 1.00s')).toBeVisible()
+
+  // double/half change the factor
+  await app.button('Double speed', widget).click()
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '×1')
+  await expect(fade.locator).toHaveAttribute('aria-valuetext', '0.25s')
+
+  await app.navigate('Global Controls')
+  await app.button('Half global speed', app.widget('Controls')).click()
+  await expect(
+    app.fader('Speed', app.widget('Controls')).locator
+  ).toHaveAttribute('aria-valuetext', '1.00s')
+  await app.navigate('Chases')
+
+  await expect(widget.getByTitle('×1 global speed: 1.00s')).toBeVisible()
+  await expect(fade.locator).toHaveAttribute('aria-valuetext', '0.50s')
+  await expect(app.button('Tap Sync (global speed)', widget)).toBeVisible()
+
+  // switching back keeps the effective speed
+  await app.button('Global speed (click for local speed)', widget).click()
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '1.00s')
+  await expect(app.button('Tap Sync', widget)).toBeVisible()
+})
+
 test('speed burst runs the chase while pressed', async ({ app, universe }) => {
   const widget = app.widget(chase)
   await app.button('Speed burst', widget).hover()
@@ -480,6 +519,24 @@ test('movements override the position of other controls', async ({
     merge: true,
   })
   await universe.expectChannels({ 10: 255, 11: 255 })
+})
+
+test('movements can use the global speed', async ({ app }) => {
+  const widget = app.widget('Head Circle')
+  const speed = app.fader('Speed', widget)
+  const toggle = app.button('Global speed', widget)
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '1.00s')
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '×2')
+
+  await speed.dragTo(0)
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '×128')
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '60.00s')
 })
 
 test('creating and deleting a movement', async ({ app }) => {

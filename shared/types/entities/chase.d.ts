@@ -1,7 +1,7 @@
 import { ValueOrRandom } from '../util'
 
 import { FixtureOrder } from './fixture'
-import { DbEntity, Dictionary, EntityMembers } from './util'
+import { DbEntity, Dictionary, EntityMembers, GlobalSpeedSync } from './util'
 
 /**
  * A state of fixture channels that can contain random values computed from a set
@@ -86,7 +86,7 @@ export type LiveChaseMixing = 'merge' | 'override' | 'swop'
  *
  * It is meant to be changed frequently throughout a live show.
  */
-export interface LiveChase {
+export interface LiveChase extends GlobalSpeedSync {
   /** The name of the chase. */
   name?: string
 
@@ -122,7 +122,11 @@ export interface LiveChase {
    */
   value: number
 
-  /** The duration between two steps in seconds. */
+  /**
+   * The duration between two steps in seconds.
+   *
+   * Not used while synced to the global speed (see {@link GlobalSpeedSync}).
+   */
   speed: number
 
   /**
@@ -144,17 +148,28 @@ export interface LiveChase {
    * For values greater than {@link speed}, the fading will never complete, but
    * switch to fading to the next step mid-fade.
    *
+   * Not used while {@link fadeLockedToSpeed} is set.
+   *
    * Defaults to 0.
    */
   fade?: number
 
   /**
-   * Controls whether the {@link fade} time should be locked to the {@link speed}.
+   * Controls whether the fade time should be locked to the (effective) speed,
+   * using the {@link fadeRatio}.
    *
    * This way, the fade time can be set to "half the speed", and stay in sync when
    * the speed is changed.
    */
   fadeLockedToSpeed?: boolean
+
+  /**
+   * The fade time as a fraction of the (effective) speed (0-1),
+   * used while {@link fadeLockedToSpeed} is set.
+   *
+   * Falls back to the ratio of {@link fade} and {@link speed} if not set.
+   */
+  fadeRatio?: number
 
   /**
    * Single chase mode.

@@ -1,8 +1,13 @@
 import { Action, ApiActionsMessage, IdType } from '@vlight/types'
-import { mapFixtureList } from '@vlight/controls'
+import {
+  globalSpeedMax,
+  globalSpeedMin,
+  mapFixtureList,
+} from '@vlight/controls'
 import {
   assertNever,
   deepEqual,
+  ensureBetween,
   getPathValue,
   logger,
   ObjectPath,
@@ -26,6 +31,8 @@ import {
   memoriesAdapter,
   pauseAdapter,
   pauseId,
+  globalSpeedAdapter,
+  globalSpeedId,
   sequencesAdapter,
   StateAdapter,
 } from './adapters'
@@ -272,6 +279,22 @@ function setPaused(paused: boolean | ((current: boolean) => boolean)) {
   )
 }
 
+function setGlobalSpeed(speed: number | ((current: number) => number)) {
+  const current = globalSpeedAdapter.get(globalSpeedId)!.speed
+  return applyToEntities(
+    globalSpeedAdapter,
+    [globalSpeedId],
+    {
+      speed: ensureBetween(
+        typeof speed === 'function' ? speed(current) : speed,
+        globalSpeedMax,
+        globalSpeedMin
+      ),
+    },
+    { partial: true }
+  )
+}
+
 /** Returns the options to apply the state of an action whose changes can be faded. */
 function getFadeableOptions(action: {
   partial?: boolean
@@ -377,6 +400,9 @@ export function applyAction(action: Action): StateChange[] {
       })
     }
 
+    case 'global-speed':
+      return action.speed !== undefined ? setGlobalSpeed(action.speed) : []
+
     case 'global': {
       const { control } = action
       switch (control) {
@@ -390,6 +416,10 @@ export function applyAction(action: Action): StateChange[] {
           return setPaused(false)
         case 'toggle-pause':
           return setPaused(current => !current)
+        case 'double-speed':
+          return setGlobalSpeed(current => current / 2)
+        case 'half-speed':
+          return setGlobalSpeed(current => current * 2)
         default:
           assertNever(control)
           return []

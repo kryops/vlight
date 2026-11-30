@@ -32,6 +32,7 @@ import {
   getApiLiveMovementMessage,
   getApiDmxMasterMessage,
   getApiPauseMessage,
+  getApiGlobalSpeedMessage,
   getApiButtonMessage,
   getApiSequenceMessage,
   DmxMasterMessageArgs,
@@ -286,6 +287,14 @@ export function setDmxMaster(args: DmxMasterMessageArgs): void {
  */
 export function setPaused(paused: boolean): void {
   sendApiMessage(getApiPauseMessage(paused))
+}
+
+/**
+ * Sets the global speed (duration of a beat in seconds) that live chases,
+ * live memories and live movements can opt in to.
+ */
+export function setGlobalSpeed(speed: number): void {
+  sendApiMessage(getApiGlobalSpeedMessage(speed))
 }
 
 /**

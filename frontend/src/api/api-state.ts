@@ -1,5 +1,6 @@
 import Emittery from 'emittery'
 import { EntityName, MasterData } from '@vlight/types'
+import { defaultGlobalSpeed } from '@vlight/controls'
 
 import { ApiWorkerState, ApiWorkerCommand } from './worker/api.worker'
 import { ApiState } from './worker/processing'
@@ -23,6 +24,7 @@ function getEmptyState(): ApiState {
     dmxMaster: 255,
     dmxMasterFade: 0,
     paused: false,
+    globalSpeed: defaultGlobalSpeed,
     buttons: {},
     sequences: {},
   }

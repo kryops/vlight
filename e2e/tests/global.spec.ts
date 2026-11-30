@@ -71,6 +71,34 @@ test('PAUSE freezes running movements', async ({ app, universe }) => {
   await universe.expectChannel(10, value => value !== paused)
 })
 
+test('global speed controls', async ({ app }) => {
+  const controls = app.widget('Controls')
+  const speed = app.fader('Speed', controls)
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '0.50s')
+  await expect(controls).toContainText('120 BPM')
+
+  await app.button('Double global speed', controls).click()
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '0.25s')
+  await expect(controls).toContainText('240 BPM')
+
+  // Each click is relative to the server state, so we need to wait in between
+  await app.button('Half global speed', controls).click()
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '0.50s')
+  await app.button('Half global speed', controls).click()
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '1.00s')
+
+  // tapping sets the global speed
+  const tap = app.button('TAP', controls)
+  for (let i = 0; i < 3; i++) {
+    await tap.click()
+    await app.page.waitForTimeout(300)
+  }
+  await expect(speed.locator).not.toHaveAttribute('aria-valuetext', '1.00s')
+
+  await speed.dragTo(0)
+  await expect(speed.locator).toHaveAttribute('aria-valuetext', '4.00s')
+})
+
 test('flash buttons are active while pressed', async ({ app, universe }) => {
   const button = app.button('Red Pars')
   await button.hover()

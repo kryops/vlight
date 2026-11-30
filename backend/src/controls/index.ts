@@ -5,7 +5,7 @@ import * as fixtureGroups from './fixture-groups'
 import * as memories from './memories'
 import * as chases from './chases'
 import * as movements from './movements'
-import * as pause from './pause'
+import * as globalControls from './global'
 import * as buttons from './buttons'
 import * as sequences from './sequences'
 import * as actions from './actions'
@@ -14,8 +14,8 @@ import * as actions from './actions'
  * Initializes all controls in parallel.
  */
 export async function initControls(): Promise<void> {
-  // the other controls depend on the pause state
-  pause.init()
+  // the other controls depend on the global pause/speed state
+  globalControls.init()
   actions.init()
 
   await Promise.all(

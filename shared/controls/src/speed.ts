@@ -1,0 +1,117 @@
+import {
+  GlobalSpeedSync,
+  LiveChase,
+  LiveMemory,
+  LiveMovement,
+} from '@vlight/types'
+import { ensureBetween } from '@vlight/utils'
+
+import { defaultLiveMemoryGradientSpeed } from './memories'
+
+/** Default global speed (duration of a beat in seconds, i.e. 120 BPM). */
+export const defaultGlobalSpeed = 0.5
+
+/** Fastest global speed (duration of a beat in seconds). */
+export const globalSpeedMax = 0.1
+
+/** Slowest global speed (duration of a beat in seconds). */
+export const globalSpeedMin = 4
+
+/** Smallest exponent of the global speed factor (2^x). */
+export const globalSpeedFactorMinExponent = -4
+
+/** Largest exponent of the global speed factor (2^x). */
+export const globalSpeedFactorMaxExponent = 7
+
+/**
+ * Returns the effective speed in seconds,
+ * applying the global speed if the control is synced to it.
+ */
+export function getSyncedSpeed(
+  localSpeed: number,
+  sync: GlobalSpeedSync,
+  globalSpeed: number
+): number {
+  if (!sync.globalSpeed) return localSpeed
+  return globalSpeed * (sync.globalSpeedFactor ?? 1)
+}
+
+/** Clamps the given global speed factor to the supported powers of 2. */
+export function ensureGlobalSpeedFactor(factor: number): number {
+  return (
+    2 **
+    ensureBetween(
+      Math.round(Math.log2(factor)),
+      globalSpeedFactorMinExponent,
+      globalSpeedFactorMaxExponent
+    )
+  )
+}
+
+/**
+ * Returns the global speed factor that brings the effective speed
+ * closest to the given local speed.
+ */
+export function getClosestGlobalSpeedFactor(
+  localSpeed: number,
+  globalSpeed: number
+): number {
+  return ensureGlobalSpeedFactor(localSpeed / globalSpeed)
+}
+
+/** Formats a global speed factor, e.g. `×2` or `×1/4`. */
+export function formatGlobalSpeedFactor(factor: number): string {
+  return factor >= 1 ? `×${factor}` : `×1/${Math.round(1 / factor)}`
+}
+
+/** Converts a global speed (duration of a beat in seconds) to BPM. */
+export function getGlobalSpeedBpm(globalSpeed: number): number {
+  return Math.round(60 / globalSpeed)
+}
+
+/** Returns the effective duration between two steps of a live chase in seconds. */
+export function getLiveChaseSpeed(
+  liveChase: LiveChase,
+  globalSpeed: number
+): number {
+  return getSyncedSpeed(liveChase.speed, liveChase, globalSpeed)
+}
+
+/** Returns the fade time of a live chase as a fraction of its speed. */
+export function getLiveChaseFadeRatio(liveChase: LiveChase): number {
+  return (
+    liveChase.fadeRatio ??
+    (liveChase.speed ? (liveChase.fade ?? 0) / liveChase.speed : 0)
+  )
+}
+
+/** Returns the effective fade time of a live chase in seconds. */
+export function getLiveChaseFade(
+  liveChase: LiveChase,
+  globalSpeed: number
+): number {
+  if (!liveChase.fadeLockedToSpeed) return liveChase.fade ?? 0
+  return (
+    getLiveChaseFadeRatio(liveChase) * getLiveChaseSpeed(liveChase, globalSpeed)
+  )
+}
+
+/** Returns the effective duration of a live movement's cycle in seconds. */
+export function getLiveMovementSpeed(
+  liveMovement: LiveMovement,
+  globalSpeed: number
+): number {
+  return getSyncedSpeed(liveMovement.speed, liveMovement, globalSpeed)
+}
+
+/** Returns the effective duration of a live memory's gradient movement cycle in seconds. */
+export function getLiveMemoryGradientSpeed(
+  liveMemory: LiveMemory,
+  globalSpeed: number
+): number {
+  return getSyncedSpeed(
+    liveMemory.gradientSpeed ?? defaultLiveMemoryGradientSpeed,
+    liveMemory,
+    globalSpeed
+  )
+}

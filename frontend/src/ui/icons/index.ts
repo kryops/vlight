@@ -58,6 +58,7 @@ import {
   mdiRename,
   mdiImageSync,
   mdiEarth,
+  mdiMetronome,
   mdiGauge,
   mdiFullscreen,
   mdiContentCopy,
@@ -129,6 +130,7 @@ export const iconCheckbox = mdiCheckboxBlankOutline
 export const iconCheckbox_checked = mdiCheckboxOutline
 
 export const iconGlobal = mdiEarth
+export const iconGlobalSpeed = mdiMetronome
 export const iconControl = mdiGauge
 export const iconMap = mdiMap
 export const iconUniverse = mdiStarFourPoints

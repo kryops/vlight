@@ -34,6 +34,8 @@ export function useSpeedBurst(id: IdType, state: LiveChase) {
       speedBurstBackup.current = {
         speed: state.speed,
         fade: state.fade,
+        fadeLockedToSpeed: state.fadeLockedToSpeed,
+        globalSpeed: state.globalSpeed,
         stopped: state.stopped,
         on: state.on,
         burst: false,
@@ -43,6 +45,8 @@ export function useSpeedBurst(id: IdType, state: LiveChase) {
     update({
       speed: liveChaseMaxSpeed,
       fade: 0,
+      fadeLockedToSpeed: false,
+      globalSpeed: false,
       stopped: false,
       on: true,
       burst: true,
