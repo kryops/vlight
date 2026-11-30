@@ -158,7 +158,8 @@ export const MemorySceneEditor = ({
             <Select
               aria-label="Pattern"
               entries={memoryScenePatternEntries}
-              value={scene.pattern}
+              // display the defaults instead of letting the select write them back
+              value={scene.pattern ?? 'row'}
               onChange={changePattern}
             />
           </div>
@@ -168,7 +169,7 @@ export const MemorySceneEditor = ({
           <Select
             aria-label="Order"
             entries={fixtureOrderEntries}
-            value={scene.order}
+            value={scene.order ?? 'members'}
             onChange={changeOrder}
           />
         </div>

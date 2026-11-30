@@ -123,8 +123,6 @@ test('live memory gradients can move with the global speed', async ({
       ],
     },
   })
-  // make sure the page shows the arranged state
-  await app.page.reload()
   const widget = app.widget('Green Pars')
   const move = app.fader('Move', widget)
   await expect(move.locator).toHaveAttribute('aria-valuetext', '30.00s')
