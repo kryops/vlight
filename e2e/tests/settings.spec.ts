@@ -16,7 +16,7 @@ test('light mode can be toggled', async ({ app, page }) => {
 
   await app.navigate('Config')
   await app.main.getByRole('link', { name: 'Settings', exact: true }).click()
-  await app.main.getByRole('button', { name: /^Light Mode/ }).click()
+  await app.main.getByRole('checkbox', { name: 'Light mode' }).click()
   await expect.poll(isLight).toBe(before)
 })
 
