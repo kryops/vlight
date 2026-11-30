@@ -346,6 +346,14 @@ export function RecordingBar() {
         Edit
       </Button>
       <Button
+        icon={iconSave}
+        onClick={() => void save()}
+        disabled={count === 0}
+        title="End recording and add the recorded actions to a button or sequence"
+      >
+        Save
+      </Button>
+      <Button
         icon={iconClose}
         onClick={cancel}
         title="End recording and discard the recorded actions"
@@ -359,14 +367,6 @@ export function RecordingBar() {
         title="End recording and execute the recorded actions"
       >
         Apply
-      </Button>
-      <Button
-        icon={iconSave}
-        onClick={() => void save()}
-        disabled={count === 0}
-        title="End recording and add the recorded actions to a button or sequence"
-      >
-        Save
       </Button>
     </div>
   )
