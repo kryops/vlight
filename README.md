@@ -41,7 +41,7 @@ Inputs
 - 🖱 Mouse
 - 📱 Touch
 - ⌨️ Keyboard (partial)
-- (Planned: 🕹 Physical input devices)
+- 🕹 Physical input devices **(experimental)**
 
 Supported DMX Interfaces
 

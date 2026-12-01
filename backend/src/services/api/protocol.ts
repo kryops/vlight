@@ -5,6 +5,7 @@ import {
   ApiUniverseDeltaMessage,
   ApiUniverseMessage,
   Dictionary,
+  InputDeviceStatus,
   FixtureState,
   IdType,
   MemoryState,
@@ -41,6 +42,7 @@ export function getApiStateMessage({
   globalSpeed,
   buttons,
   sequences,
+  inputDevices,
 }: {
   masterData: MasterData
   rawMasterData: MasterData
@@ -59,6 +61,7 @@ export function getApiStateMessage({
   globalSpeed: number
   buttons: Dictionary<boolean>
   sequences: Dictionary<SequenceState>
+  inputDevices: Dictionary<InputDeviceStatus>
 }): ApiStateMessage {
   return {
     type: 'state',
@@ -79,6 +82,7 @@ export function getApiStateMessage({
     globalSpeed,
     buttons,
     sequences,
+    inputDevices,
   }
 }
 

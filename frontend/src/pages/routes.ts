@@ -12,6 +12,8 @@ export const settingsPageRoute = configPageRoute + '/settings'
 export const entitiesPageRoute = (
   type: EntityName | ':type' = ':type'
 ): string => `/entities/${type}`
+export const inputDevicePageRoute = (id = ':id'): string =>
+  `${configPageRoute}/input-devices/${id}`
 export const testPageRoute = '/test'
 export const universePageRoute = '/universe'
 export const mapPageRoute = '/map'

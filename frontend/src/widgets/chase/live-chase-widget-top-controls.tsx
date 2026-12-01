@@ -1,4 +1,5 @@
 import { IdType, LiveChase } from '@vlight/types'
+import { liveChaseMaxSpeed, liveChaseMinSpeed } from '@vlight/controls'
 
 import { setGlobalSpeed, setLiveChaseState, setLiveChaseStep } from '../../api'
 import {
@@ -20,7 +21,6 @@ import {
 
 import { getLiveChaseSpeedChange } from './utils'
 import { useSpeedBurst } from './use-speed-burst'
-import { liveChaseMaxSpeed, liveChaseMinSpeed } from './constants'
 
 export interface LiveChaseWidgetTopControlsProps {
   id: IdType

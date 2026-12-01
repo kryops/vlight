@@ -1461,6 +1461,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@julusian/midi@npm:^3.9.0":
+  version: 3.9.0
+  resolution: "@julusian/midi@npm:3.9.0"
+  dependencies:
+    node-addon-api: "npm:^6.1.0"
+    node-gyp: "npm:latest"
+    pkg-prebuilds: "npm:^1.1.0"
+    tslib: "npm:^2.9.1"
+  checksum: 10/e5a20c6342417215d568fed5bbd530d34317b7e8834829d63d6a3e0f9e4bac11caad75afe3a7f8b006c6eb746ecef96a56a8bbc170546205e3035b36827a294c
+  languageName: node
+  linkType: hard
+
 "@kryops/vlight@workspace:.":
   version: 0.0.0-use.local
   resolution: "@kryops/vlight@workspace:."
@@ -3217,6 +3229,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@vlight/backend@workspace:backend"
   dependencies:
+    "@julusian/midi": "npm:^3.9.0"
     "@mdi/js": "npm:^7.4.47"
     "@types/compression": "npm:^1.8.1"
     "@types/connect-history-api-fallback": "npm:^1.5.4"
@@ -3242,6 +3255,8 @@ __metadata:
     usb: "npm:^3.3.0"
     ws: "npm:^8.23.0"
   dependenciesMeta:
+    "@julusian/midi":
+      built: true
     node-hid:
       built: true
     usb:
@@ -5203,6 +5218,15 @@ __metadata:
   dependencies:
     node-gyp: "npm:latest"
   checksum: 10/681b52dfa3e15b0a8e5cf283cc0d8cd5fd2a57c559ae670fcfd20544cbb32f75de7648674110defcd17ab2c76ebef630aa7d2d2f930bc7a8cc439b20fe233518
+  languageName: node
+  linkType: hard
+
+"node-addon-api@npm:^6.1.0":
+  version: 6.1.0
+  resolution: "node-addon-api@npm:6.1.0"
+  dependencies:
+    node-gyp: "npm:latest"
+  checksum: 10/8eea1d4d965930a177a0508695beb0d89b4c1d80bf330646a035357a1e8fc31e0d09686e2374996e96e757b947a7ece319f98ede3146683f162597c0bcb4df90
   languageName: node
   linkType: hard
 

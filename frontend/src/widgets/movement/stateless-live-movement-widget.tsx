@@ -2,6 +2,9 @@ import { css } from '@linaria/core'
 import {
   defaultLiveMovementCenter,
   liveMovementChannels,
+  liveMovementFaderQuadraticScale,
+  liveMovementMaxSpeed,
+  liveMovementMinSpeed,
 } from '@vlight/controls'
 import {
   FixtureOrder,
@@ -55,11 +58,6 @@ import { cx } from '../../util/styles'
 import { LiveMovementPreview } from './live-movement-preview'
 import { removeReferencesFromActions } from '../../pages/config/entities/action-references'
 
-/** Fastest speed (duration of a cycle in seconds). */
-export const liveMovementMaxSpeed = 0.5
-/** Slowest speed (duration of a cycle in seconds). */
-export const liveMovementMinSpeed = 60
-const liveMovementFaderQuadraticScale = 1 / 4
 const liveMovementSpeedRange = {
   min: liveMovementMinSpeed,
   max: liveMovementMaxSpeed,

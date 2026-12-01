@@ -13,6 +13,8 @@ import {
   EntityType,
   SequenceControl,
   SequenceState,
+  InputControlEvent,
+  InputDeviceStatus,
 } from './entities'
 import { ProjectSettings } from './project-settings'
 
@@ -259,6 +261,22 @@ export interface ApiActionsMessage {
   actions: Action[]
 }
 
+/**
+ * Simulates an event of a control of an input device,
+ * as if it was received from the device itself (even if it is not connected).
+ */
+export interface ApiInputDeviceEventMessage {
+  type: 'input-device-event'
+
+  /** ID of the input device. */
+  id: IdType
+
+  /** ID of the control as defined by the device type. */
+  control: string
+
+  event: InputControlEvent
+}
+
 /** Overwrite the master data entities of a certain type. */
 export interface ApiEntityMessage<T extends EntityName> {
   type: 'entity'
@@ -337,8 +355,21 @@ export type ApiInMessage<T extends EntityName = any> =
   | ApiActionsMessage
   | ApiProjectSettingsMessage
   | ApiUniverseSubscriptionMessage
+  | ApiInputDeviceEventMessage
 
 // Outgoing messages
+
+/**
+ * Notifies about a changed runtime status of an input device,
+ * e.g. when it is connected or a control was used.
+ */
+export interface ApiInputDeviceStateMessage {
+  type: 'input-device-state'
+  id: IdType
+
+  /** The new status, or `null` if the device was removed. */
+  state: InputDeviceStatus | null
+}
 
 /**
  * Notifies about a changed state of a programmable button.
@@ -439,6 +470,9 @@ export interface ApiStateMessage {
    * Not persisted, as the changes to revert cannot be restored after a restart.
    */
   sequences: Dictionary<SequenceState>
+
+  /** Dictionary of the runtime status of all input devices. */
+  inputDevices: Dictionary<InputDeviceStatus>
 }
 
 /**
@@ -490,4 +524,5 @@ export type ApiOutMessage =
   | ApiGlobalSpeedMessage
   | ApiButtonStateMessage
   | ApiSequenceStateMessage
+  | ApiInputDeviceStateMessage
   | ApiProjectSettingsMessage

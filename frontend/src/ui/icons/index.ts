@@ -79,6 +79,8 @@ import {
   mdiLinkVariantOff,
   mdiMagnify,
   mdiDotsHorizontalCircleOutline,
+  mdiMidiPort,
+  mdiSchool,
 } from '@mdi/js'
 
 export const iconLoading = mdiLoading
@@ -157,6 +159,8 @@ export const iconConvertToNamedAction = mdiLinkVariantPlus
 export const iconInlineAction = mdiLinkVariantOff
 export const iconNext = mdiSkipNext
 export const iconConfig = mdiCog
+export const iconInputDevice = mdiMidiPort
+export const iconLearn = mdiSchool
 export const iconList = mdiFormatListNumbered
 export const iconDrag = mdiDrag
 export const iconRecord = mdiRecordCircleOutline

@@ -8,6 +8,7 @@ import { sequencesPageNavItem } from './sequences'
 import { configPageNavItem } from './config'
 import { settingsPageEntry } from './config/settings'
 import { entitiesPageEntry } from './config/entities'
+import { inputDevicePageEntry } from './config/input-devices'
 import { mapPageNavItem } from './map'
 import { NavItemEntry, RouteEntry } from './types'
 import { globalPageNavItem } from './global'
@@ -34,4 +35,5 @@ export const mainNavigationItems: NavItemEntry[] = [
 export const standaloneRoutes: RouteEntry[] = [
   settingsPageEntry,
   entitiesPageEntry,
+  inputDevicePageEntry,
 ]

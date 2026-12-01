@@ -2,6 +2,7 @@ import { css } from '@linaria/core'
 import { EntityType, EntityName } from '@vlight/types'
 import { getId } from '@vlight/utils'
 import { useCallback } from 'react'
+import { useNavigate } from 'react-router'
 
 import { setEntities } from '../../../api'
 import { setRawMasterDataEntriesLocally } from '../../../api/api-state'
@@ -65,6 +66,8 @@ export function EntityList<T extends EntityName>({
   sortingDisabled = false,
 }: EntityListProps<T>) {
   const masterDataMaps = useMasterDataMaps()
+  const navigate = useNavigate()
+  const detailRoute = entityUiMapping[type]?.detailRoute
 
   const changeEntities = (newEntries: EntityType<T>[]) => {
     // Update the client in real-time to prevent flickering
@@ -79,7 +82,11 @@ export function EntityList<T extends EntityName>({
         <div
           role="button"
           className={entryContent}
-          onClick={() => openEntityEditor(type, entry)}
+          onClick={() =>
+            detailRoute
+              ? navigate(detailRoute(entry.id))
+              : openEntityEditor(type, entry)
+          }
         >
           {!sortingDisabled && <Icon icon={iconDrag} inline />}
           {entityUiMapping[type]?.listPreview?.(entry as any, masterDataMaps) ??
@@ -111,7 +118,7 @@ export function EntityList<T extends EntityName>({
         />
       </>
     ),
-    [type, masterDataMaps, sortingDisabled]
+    [type, masterDataMaps, sortingDisabled, detailRoute, navigate]
   )
 
   return (

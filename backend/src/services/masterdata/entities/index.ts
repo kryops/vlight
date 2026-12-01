@@ -8,6 +8,7 @@ import * as memorySceneStatePresets from './memory-scene-state-presets'
 import * as buttons from './buttons'
 import * as sequences from './sequences'
 import * as actions from './actions'
+import * as inputDevices from './input-devices'
 
 export async function initMasterDataEntities(): Promise<void> {
   ;[
@@ -21,5 +22,6 @@ export async function initMasterDataEntities(): Promise<void> {
     buttons,
     sequences,
     actions,
+    inputDevices,
   ].forEach(entity => entity.init())
 }

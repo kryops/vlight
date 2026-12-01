@@ -27,6 +27,7 @@ function getEmptyState(): ApiState {
     globalSpeed: defaultGlobalSpeed,
     buttons: {},
     sequences: {},
+    inputDevices: {},
   }
 }
 

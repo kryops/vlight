@@ -1,5 +1,11 @@
 # Changelog
 
+## December 2026
+
+- Added experimental support for external input devices 
+  - Behringer X-Touch Compact
+  - Novation Launchpad Mini MK3
+
 ## November 2026
 
 - Added movements for moving heads

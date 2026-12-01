@@ -12,6 +12,7 @@ const allEntities: { [key in EntityName]: true } = {
   buttons: true,
   sequences: true,
   actions: true,
+  inputDevices: true,
 }
 
 /**

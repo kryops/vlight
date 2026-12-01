@@ -14,6 +14,7 @@ import {
 import { createRangeArray, ensureBetween } from '@vlight/utils'
 import {
   getGlobalSpeedBpm,
+  globalSpeedFaderQuadraticScale,
   globalSpeedMax,
   globalSpeedMin,
 } from '@vlight/controls'
@@ -196,7 +197,7 @@ export function GlobalSpeedActionEditor({
             <Fader
               min={globalSpeedMin}
               max={globalSpeedMax}
-              quadraticScale={1 / 3}
+              quadraticScale={globalSpeedFaderQuadraticScale}
               value={speed}
               onChange={newSpeed =>
                 newSpeed !== speed && onChange({ ...action, speed: newSpeed })

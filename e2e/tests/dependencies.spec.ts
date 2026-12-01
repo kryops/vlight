@@ -113,3 +113,43 @@ test('deleting a named action removes it from actions', async ({
   await app.openEntityConfig('Buttons')
   await expect(app.entityEntry('Named')).toContainText('0 Actions')
 })
+
+test('deleting a memory removes it from input device mappings', async ({
+  api,
+  app,
+}) => {
+  await api.send({
+    type: 'add-entity',
+    entity: 'inputDevices',
+    entry: {
+      id: 'desk',
+      name: 'Desk',
+      type: 'x-touch-compact',
+      port: 'e2e-not-connected',
+      mappings: {
+        'fader-1': { type: 'fader', target: { type: 'memory', ids: ['1'] } },
+        'button-1': {
+          type: 'actions',
+          down: [
+            {
+              type: 'memory',
+              ids: ['1'],
+              state: { on: true },
+              partial: true,
+            },
+            { type: 'channels', channels: { 20: 100 } },
+          ],
+          up: [],
+        },
+      },
+    },
+  })
+
+  await deleteEntry(app, 'Memories', 'Red Pars')
+
+  await app.openEntityConfig('Input Devices')
+  await expect(app.entityEntry('Desk')).toContainText('1 Mappings')
+  await app.entityEntry('Desk').click()
+  await expect(app.button('Fader 1')).not.toContainText('Red Pars')
+  await expect(app.button('Button 1')).toContainText('1 Action')
+})

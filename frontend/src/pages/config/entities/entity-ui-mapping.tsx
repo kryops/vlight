@@ -7,6 +7,7 @@ import {
   parseSegmentMemberId,
   splitSegmentsPrefix,
   toggleFixtureMappingSegments,
+  inputDeviceTypes,
 } from '@vlight/controls'
 
 import {
@@ -18,6 +19,7 @@ import {
   iconButton,
   iconSequence,
   iconAction,
+  iconInputDevice,
 } from '../../../ui/icons'
 import { baseline, errorShade } from '../../../ui/styles'
 import { cx } from '../../../util/styles'
@@ -46,6 +48,7 @@ import { DynamicPageEditor } from './editors/dynamic-page-editor'
 import { ButtonEditor } from './editors/button-editor'
 import { SequenceEditor } from './editors/sequence-editor'
 import { NamedActionEditor } from './editors/named-action-editor'
+import { InputDeviceEditor } from './editors/input-device-editor'
 import { actionTypeNames } from './editors/actions/action-utils'
 import {
   newDynamicPageFactory,
@@ -56,10 +59,13 @@ import {
   newButtonFactory,
   newSequenceFactory,
   newNamedActionFactory,
+  newInputDeviceFactory,
 } from './new-entity-factories'
 import { EntityEditorProps } from './types'
+import { inputDevicePageRoute } from '../../routes'
 import {
   removeIdsFromAction,
+  removeIdsFromMapping,
   removeReferencesFromActions,
   updateActions,
 } from './action-references'
@@ -99,6 +105,12 @@ export interface EntityEntry<T extends EntityName> {
     entity: EntityType<T>,
     masterDataMaps: MasterDataMaps
   ) => ReactNode
+
+  /**
+   * Route of a detail page for an entry (by ID).
+   * If set, clicking on an entry navigates there instead of opening the editor.
+   */
+  detailRoute?: (id: IdType) => string
 
   /** Function to create a new entry with default values. */
   newEntityFactory?: () => Omit<EntityType<T>, 'id'>
@@ -326,6 +338,29 @@ export const entityUiMapping: { [key in EntityName]?: EntityEntry<key> } = {
     editor: DynamicPageEditor,
     newEntityFactory: newDynamicPageFactory,
   },
+  inputDevices: {
+    name: 'Input Devices',
+    icon: iconInputDevice,
+    editor: InputDeviceEditor,
+    newEntityFactory: newInputDeviceFactory,
+    detailRoute: inputDevicePageRoute,
+    listPreview: entry => {
+      const connected = apiState.inputDevices[entry.id]?.connected
+      const mappingCount = Object.keys(entry.mappings).length
+      return (
+        <>
+          {entry.name ?? inputDeviceTypes[entry.type]?.name ?? entry.id}
+          <div className={smallInfo}>
+            {inputDeviceTypes[entry.type]?.name ?? entry.type}
+          </div>
+          <div className={smallInfo}>{mappingCount} Mappings</div>
+          <div className={cx(smallInfo, !connected && overlapInfo)}>
+            {connected ? 'Connected' : 'Not connected'}
+          </div>
+        </>
+      )
+    },
+  },
 }
 
 export function editEntityWithCustomLogic<T extends EntityName>(
@@ -430,16 +465,43 @@ function replaceMappingInEntities(
   const removeGroups = removeIdsFromAction('fixture-group', removedGroupIds)
   const removeMemories = removeIdsFromAction('memory', removedMemoryIds)
 
-  updateActions(action => {
-    if (action.type === 'fixture-group') return removeGroups(action)
-    if (action.type === 'memory') return removeMemories(action)
-    if (action.type !== 'fixture' || !overlaps(action.members ?? [])) {
-      return action
+  const removeGroupsFromMapping = removeIdsFromMapping(
+    'fixture-group',
+    removedGroupIds
+  )
+  const removeMemoriesFromMapping = removeIdsFromMapping(
+    'memory',
+    removedMemoryIds
+  )
+
+  updateActions(
+    action => {
+      if (action.type === 'fixture-group') return removeGroups(action)
+      if (action.type === 'memory') return removeMemories(action)
+      if (action.type !== 'fixture' || !overlaps(action.members ?? [])) {
+        return action
+      }
+      const members = replaceMappings(action.members)
+      // actions without members are removed
+      return members.length ? { ...action, members } : null
+    },
+    mapping => {
+      if (mapping.type !== 'fader') return mapping
+      const { target } = mapping
+      if (target.type === 'fixture-group') {
+        return removeGroupsFromMapping(mapping)
+      }
+      if (target.type === 'memory') return removeMemoriesFromMapping(mapping)
+      if (target.type !== 'fixture' || !overlaps(target.members)) {
+        return mapping
+      }
+      const members = replaceMappings(target.members)
+      // mappings without members are removed
+      return members.length
+        ? { ...mapping, target: { ...target, members } }
+        : null
     }
-    const members = replaceMappings(action.members)
-    // actions without members are removed
-    return members.length ? { ...action, members } : null
-  })
+  )
 
   const { liveChases, liveMemories, liveMovements } = apiState
 

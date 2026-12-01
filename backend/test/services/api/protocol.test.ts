@@ -31,6 +31,7 @@ function getMasterDataMock(): MasterData {
     buttons: [],
     sequences: [],
     actions: [],
+    inputDevices: [],
   }
 }
 
@@ -94,6 +95,7 @@ describe('api/protocol', () => {
         globalSpeed: 0.5,
         buttons: {},
         sequences: {},
+        inputDevices: { '1': { connected: true } },
       })
     ).toEqual({
       type: 'state',
@@ -114,6 +116,7 @@ describe('api/protocol', () => {
       globalSpeed: 0.5,
       buttons: {},
       sequences: {},
+      inputDevices: { '1': { connected: true } },
     })
   })
 

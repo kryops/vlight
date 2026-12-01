@@ -1,0 +1,226 @@
+import { InputControlEvent, InputDevice } from '@vlight/types'
+
+import { test, expect, VLightApi } from '../src/fixtures'
+
+const deviceId = 'desk'
+
+async function addDevice(
+  api: VLightApi,
+  mappings: InputDevice['mappings'],
+  type: InputDevice['type'] = 'x-touch-compact'
+) {
+  await api.send({
+    type: 'add-entity',
+    entity: 'inputDevices',
+    entry: {
+      id: deviceId,
+      name: 'Desk',
+      type,
+      // never connected, events are simulated through the API
+      port: 'e2e-not-connected',
+      mappings,
+    },
+  })
+}
+
+async function sendEvent(
+  api: VLightApi,
+  control: string,
+  event: InputControlEvent,
+  id = deviceId
+) {
+  await api.send({ type: 'input-device-event', id, control, event })
+}
+
+test('faders control their target and optionally turn it on and off', async ({
+  api,
+  universe,
+}) => {
+  await addDevice(api, {
+    'fader-1': {
+      type: 'fader',
+      target: { type: 'memory', ids: ['1'] },
+      coupleOn: true,
+    },
+    'fader-2': { type: 'fader', target: { type: 'memory', ids: ['1'] } },
+  })
+
+  await sendEvent(api, 'fader-1', { type: 'fader', value: 1 })
+  await universe.expectChannels({ 2: 255, 6: 255 })
+
+  await sendEvent(api, 'fader-1', { type: 'fader', value: 0.5 })
+  await universe.expectChannels({ 2: 128, 6: 128 })
+
+  await sendEvent(api, 'fader-1', { type: 'fader', value: 0 })
+  await universe.expectChannels({ 2: 0, 6: 0 })
+
+  // not coupled: the value changes, but the memory stays off
+  await sendEvent(api, 'fader-2', { type: 'fader', value: 1 })
+  await universe.expectChannels({ 2: 0, 6: 0 })
+})
+
+test('encoders change their target relatively', async ({ api, universe }) => {
+  await addDevice(api, {
+    'encoder-1': { type: 'fader', target: { type: 'channel', channel: 20 } },
+  })
+
+  await sendEvent(api, 'encoder-1', { type: 'encoder', delta: 0.5 })
+  await universe.expectChannels({ 20: 128 })
+
+  await sendEvent(api, 'encoder-1', { type: 'encoder', delta: 1 })
+  await universe.expectChannels({ 20: 255 })
+
+  await sendEvent(api, 'encoder-1', { type: 'encoder', delta: -0.25 })
+  await universe.expectChannels({ 20: 191 })
+})
+
+test('buttons execute actions or press programmable buttons', async ({
+  api,
+  app,
+  universe,
+}) => {
+  await api.send({
+    type: 'add-entity',
+    entity: 'buttons',
+    entry: {
+      id: 'flash',
+      label: 'Flash',
+      down: [{ type: 'channels', channels: { 21: 50 }, revert: true }],
+      up: [],
+    },
+  })
+  await addDevice(api, {
+    'button-1': {
+      type: 'actions',
+      mode: 'toggle',
+      down: [{ type: 'channels', channels: { 20: 100 }, revert: true }],
+      up: [],
+    },
+    'button-2': { type: 'button', id: 'flash' },
+  })
+
+  await sendEvent(api, 'button-1', { type: 'button', down: true })
+  await sendEvent(api, 'button-1', { type: 'button', down: false })
+  await universe.expectChannels({ 20: 100 })
+  await sendEvent(api, 'button-1', { type: 'button', down: true })
+  await sendEvent(api, 'button-1', { type: 'button', down: false })
+  await universe.expectChannels({ 20: 0 })
+
+  await app.navigate('Global Controls')
+  await sendEvent(api, 'button-2', { type: 'button', down: true })
+  await universe.expectChannels({ 21: 50 })
+  await expect(app.button('Flash')).toHaveAttribute('aria-pressed', 'true')
+  await sendEvent(api, 'button-2', { type: 'button', down: false })
+  await universe.expectChannels({ 21: 0 })
+})
+
+test('creating a device and mapping a control in learn mode', async ({
+  api,
+  app,
+  page,
+  universe,
+}) => {
+  await app.openEntityConfig('Input Devices')
+  await app.button('Add').click()
+  const editor = app.entityEditor()
+  await editor.fill('Name', 'My Desk')
+  await editor.save()
+  await expect(app.entityEntry('My Desk')).toContainText('Not connected')
+
+  await app.entityEntry('My Desk').click()
+  await expect(app.heading).toHaveText('My Desk')
+  const id = page.url().split('/').at(-1)!
+
+  await app.button('Learn').click()
+  await sendEvent(api, 'fader-2', { type: 'fader', value: 1 }, id)
+  await expect(
+    app.dialog.getByRole('heading', { name: 'Fader 2' })
+  ).toBeVisible()
+  await editor.select('Target', 'DMX Channel')
+  await editor.fill('DMX Channel', '20')
+  await editor.save()
+  await expect(app.button('Learn')).not.toHaveAttribute('aria-pressed', 'true')
+  await expect(app.button('Fader 2')).toContainText('Channel 20')
+
+  await sendEvent(api, 'fader-2', { type: 'fader', value: 0.5 }, id)
+  await universe.expectChannels({ 20: 128 })
+
+  // removing the mapping
+  await app.button('Fader 2').click()
+  await editor.select('Target', 'None')
+  await editor.save()
+  await expect(app.button('Fader 2')).not.toContainText('Channel 20')
+  await sendEvent(api, 'fader-2', { type: 'fader', value: 1 }, id)
+  await universe.expectChannels({ 20: 128 })
+})
+
+test('Launchpad: mapping pads with a base color', async ({
+  api,
+  app,
+  universe,
+}) => {
+  await app.openEntityConfig('Input Devices')
+  await app.button('Add').click()
+  const editor = app.entityEditor()
+  await editor.fill('Name', 'Pads')
+  await editor.select('Type', 'Novation Launchpad Mini MK3')
+  // the channel selects the lighting mode and is not configurable
+  await expect(editor.dialog.getByLabel('MIDI Channel')).toHaveCount(0)
+  await editor.save()
+
+  await app.entityEntry('Pads').click()
+  await expect(app.heading).toHaveText('Pads')
+  await expect(app.button('Session')).toBeVisible()
+  await expect(app.button('Stop Solo Mute')).toBeVisible()
+
+  await app.button('Pad 11').click()
+  await editor.toggle('Actions')
+  await editor.check('Color')
+  await editor.save()
+  await expect(
+    app.button('Pad 11').locator('[data-color="rgb(0, 0, 255)"]')
+  ).toBeVisible()
+
+  // the color is kept when changing the mapping type, and can be removed
+  await app.button('Pad 11').click()
+  await editor.toggle('Programmable button')
+  await editor.save()
+  await expect(
+    app.button('Pad 11').locator('[data-color="rgb(0, 0, 255)"]')
+  ).toBeVisible()
+  await app.button('Pad 11').click()
+  await editor.check('Color')
+  await editor.save()
+  await expect(app.button('Pad 11').locator('[data-color]')).toHaveCount(0)
+
+  // mapped pads work like any other button
+  await addDevice(
+    api,
+    {
+      'pad-91': {
+        type: 'actions',
+        color: { r: 255, g: 0, b: 0 },
+        down: [{ type: 'channels', channels: { 20: 100 }, revert: true }],
+        up: [],
+      },
+    },
+    'launchpad-mini-mk3'
+  )
+  await sendEvent(api, 'pad-91', { type: 'button', down: true })
+  await universe.expectChannels({ 20: 100 })
+  await sendEvent(api, 'pad-91', { type: 'button', down: false })
+  await universe.expectChannels({ 20: 0 })
+})
+
+test('X-Touch: buttons have no color', async ({ api, app }) => {
+  await addDevice(api, {})
+  await app.openEntityConfig('Input Devices')
+  await app.entityEntry('Desk').click()
+  await app.button('Button 1').click()
+  const editor = app.entityEditor()
+  await editor.toggle('Actions')
+  await expect(
+    editor.dialog.getByRole('checkbox', { name: 'Color' })
+  ).toHaveCount(0)
+  await editor.cancel()
+})

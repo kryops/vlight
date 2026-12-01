@@ -16,9 +16,6 @@
   - Non-live chases
 - Inputs
   - Custom keybindings
-  - LaunchPad input
-  - XTouch input
-  - External input mapping
 
 ## Tech
 

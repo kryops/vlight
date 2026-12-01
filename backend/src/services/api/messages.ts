@@ -11,6 +11,7 @@ import { liveMovements } from '../../controls/movements/live-movements'
 import { getGlobalSpeed, isPaused } from '../../controls/global'
 import { buttonStates } from '../../controls/buttons/state'
 import { sequenceStates } from '../../controls/sequences/state'
+import { inputDeviceStatuses } from '../../inputs/state'
 import { masterData, rawMasterData } from '../masterdata'
 import { getProjectSettings } from '../project-settings'
 
@@ -38,5 +39,6 @@ export function getFullState(): ApiStateMessage {
     globalSpeed: getGlobalSpeed(),
     buttons: mapToDictionary(buttonStates),
     sequences: mapToDictionary(sequenceStates),
+    inputDevices: mapToDictionary(inputDeviceStatuses),
   })
 }

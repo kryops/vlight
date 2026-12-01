@@ -10,6 +10,7 @@ import { httpPort, logLevel } from './services/config'
 import { initControls } from './controls'
 import { initDatabase } from './services/database'
 import { initDevices } from './devices'
+import { initInputs } from './inputs'
 import { isDevelopment } from './services/env'
 import { initHttpServer } from './services/http'
 import { initMasterData } from './services/masterdata'
@@ -58,6 +59,9 @@ async function init() {
     initControls(),
     initDevices(),
   ])
+
+  // the inputs depend on the controls
+  initInputs()
 
   await new Promise<void>(resolve => httpServer.listen(httpPort, resolve))
 

@@ -5,6 +5,7 @@ import {
   Fixture,
   FixtureGroup,
   FixtureType,
+  InputDevice,
   Memory,
   ProgrammableButton,
   Sequence,
@@ -96,4 +97,11 @@ export function newNamedActionFactory(): WithoutId<NamedAction> {
     partial: true,
   }
   return { ...action, name: 'New Action' }
+}
+
+export function newInputDeviceFactory(): WithoutId<InputDevice> {
+  return {
+    type: 'x-touch-compact',
+    mappings: {},
+  }
 }

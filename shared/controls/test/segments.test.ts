@@ -68,6 +68,7 @@ const masterData: MasterData = {
   buttons: [],
   sequences: [],
   actions: [],
+  inputDevices: [],
 }
 
 const masterDataMaps: MasterDataMaps = {
@@ -81,6 +82,7 @@ const masterDataMaps: MasterDataMaps = {
   buttons: new Map(),
   sequences: new Map(),
   actions: new Map(),
+  inputDevices: new Map(),
 }
 
 const masterDataWithMaps = { masterData, masterDataMaps }

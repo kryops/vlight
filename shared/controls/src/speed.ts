@@ -17,6 +17,36 @@ export const globalSpeedMax = 0.1
 /** Slowest global speed (duration of a beat in seconds). */
 export const globalSpeedMin = 4
 
+/** Fastest live chase speed (duration between two steps in seconds, i.e. 25 fps). */
+export const liveChaseMaxSpeed = 0.04
+
+/** Slowest live chase speed (duration between two steps in seconds). */
+export const liveChaseMinSpeed = 10
+
+/** Quadratic scale of the live chase speed and fade faders. */
+export const liveChaseFaderQuadraticScale = 1 / 4
+
+/** Fastest live movement speed (duration of a cycle in seconds). */
+export const liveMovementMaxSpeed = 0.5
+
+/** Slowest live movement speed (duration of a cycle in seconds). */
+export const liveMovementMinSpeed = 60
+
+/** Quadratic scale of the live movement speed fader. */
+export const liveMovementFaderQuadraticScale = 1 / 4
+
+/** Fastest live memory gradient speed (duration of a cycle in seconds). */
+export const liveMemoryGradientMaxSpeed = 0.25
+
+/** Slowest live memory gradient speed (duration of a cycle in seconds). */
+export const liveMemoryGradientMinSpeed = 200
+
+/** Quadratic scale of the live memory gradient speed fader. */
+export const liveMemoryGradientFaderQuadraticScale = 1 / 5
+
+/** Quadratic scale of the global speed fader. */
+export const globalSpeedFaderQuadraticScale = 1 / 3
+
 /** Smallest exponent of the global speed factor (2^x). */
 export const globalSpeedFactorMinExponent = -4
 

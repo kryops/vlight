@@ -5,6 +5,7 @@ import { DynamicPage } from './dynamic-page'
 import { Fixture } from './fixture'
 import { FixtureGroup } from './fixture-group'
 import { FixtureType } from './fixture-type'
+import { InputDevice } from './input-device'
 import { Memory, MemorySceneStatePreset } from './memory'
 import { Sequence } from './sequence'
 import { IdType } from './util'
@@ -21,6 +22,7 @@ interface MasterDataMapping {
   buttons: ProgrammableButton
   sequences: Sequence
   actions: NamedAction
+  inputDevices: InputDevice
 }
 
 /**

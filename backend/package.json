@@ -17,6 +17,7 @@
     "start": "cross-env NODE_ENV=production && node ."
   },
   "dependencies": {
+    "@julusian/midi": "^3.9.0",
     "@mdi/js": "^7.4.47",
     "@vlight/controls": "*",
     "@vlight/types": "*",
@@ -45,6 +46,9 @@
     "nodemon": "^3.1.14"
   },
   "dependenciesMeta": {
+    "@julusian/midi": {
+      "built": true
+    },
     "node-hid": {
       "built": true
     },

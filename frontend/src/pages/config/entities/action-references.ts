@@ -1,6 +1,8 @@
 import {
   Action,
   IdType,
+  InputDevice,
+  InputMapping,
   NamedAction,
   NamedActionsAction,
   ProgrammableButton,
@@ -27,19 +29,23 @@ function clearReferences(action: NamedAction): NamedAction {
 
 /**
  * Updates the actions of all entities that contain actions
- * (programmable buttons, sequences, and named actions).
+ * (programmable buttons, sequences, named actions, and input device mappings).
  *
  * @param mapAction returns the updated action, the same object if unchanged,
  *   or `null` to remove the action.
  *   Named actions are not removed, but only cleared of their references.
+ * @param mapMapping optionally updates the input device mappings that do not contain actions
+ *   (returns the same object if unchanged, or `null` to remove the mapping)
  */
 export function updateActions(
-  mapAction: (action: Action) => Action | null
+  mapAction: (action: Action) => Action | null,
+  mapMapping?: (mapping: InputMapping) => InputMapping | null
 ): void {
   const {
     buttons = [],
     sequences = [],
     actions: namedActions = [],
+    inputDevices = [],
   } = apiState.rawMasterData ?? {}
 
   let changed = false
@@ -72,6 +78,26 @@ export function updateActions(
     if (changed) editEntity('sequences', newSequence)
   }
 
+  for (const device of inputDevices) {
+    changed = false
+    const mappings: InputDevice['mappings'] = {}
+    for (const [controlId, mapping] of Object.entries(device.mappings)) {
+      let newMapping: InputMapping | null
+      if (mapping.type === 'actions') {
+        newMapping = {
+          ...mapping,
+          down: mapActions(mapping.down),
+          up: mapActions(mapping.up),
+        }
+      } else {
+        newMapping = mapMapping ? mapMapping(mapping) : mapping
+        if (newMapping !== mapping) changed = true
+      }
+      if (newMapping) mappings[controlId] = newMapping
+    }
+    if (changed) editEntity('inputDevices', { ...device, mappings })
+  }
+
   for (const namedAction of namedActions) {
     const result = mapAction(namedAction)
     if (result === namedAction) continue
@@ -102,15 +128,48 @@ export function removeIdsFromAction(
 }
 
 /**
- * Removes the given entity from the actions of all buttons, sequences, and named actions.
+ * Returns a function for {@link updateActions} that removes the given IDs
+ * from all input device mappings that reference entities of the given type
+ * (fader targets, and programmable buttons for `button`).
  *
- * Actions that do not reference any entities any more are removed.
+ * Mappings that do not reference any entities any more are removed.
+ */
+export function removeIdsFromMapping(
+  type: IdReferencingActionType,
+  idsToRemove: IdType[]
+): (mapping: InputMapping) => InputMapping | null {
+  return mapping => {
+    if (mapping.type === 'button') {
+      return type === 'button' && idsToRemove.includes(mapping.id)
+        ? null
+        : mapping
+    }
+    if (mapping.type !== 'fader') return mapping
+    const { target } = mapping
+    if (target.type !== type || !('ids' in target)) return mapping
+    const ids = target.ids ?? []
+    if (!ids.some(id => idsToRemove.includes(id))) return mapping
+    const newIds = ids.filter(id => !idsToRemove.includes(id))
+    return newIds.length
+      ? { ...mapping, target: { ...target, ids: newIds } }
+      : null
+  }
+}
+
+/**
+ * Removes the given entity from the actions of all buttons, sequences, named actions,
+ * and from the input device mappings.
+ *
+ * Actions and mappings that do not reference any entities any more are removed.
  */
 export function removeReferencesFromActions(
   type: IdReferencingActionType,
   id: IdType
 ): void {
-  updateActions(removeIdsFromAction(type, [id]))
+  updateActions(
+    removeIdsFromAction(type, [id]),
+    removeIdsFromMapping(type, [id])
+  )
 }
 
 /** Returns an unused ID for a new named action. */

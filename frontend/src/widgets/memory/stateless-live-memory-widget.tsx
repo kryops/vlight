@@ -1,7 +1,12 @@
 import { IdType, LiveMemory, MemoryScene } from '@vlight/types'
 import { css } from '@linaria/core'
 import { useMemo } from 'react'
-import { defaultLiveMemoryGradientSpeed } from '@vlight/controls'
+import {
+  defaultLiveMemoryGradientSpeed,
+  liveMemoryGradientFaderQuadraticScale,
+  liveMemoryGradientMaxSpeed,
+  liveMemoryGradientMinSpeed,
+} from '@vlight/controls'
 
 import { deleteLiveMemory, setLiveMemoryState } from '../../api'
 import { MemorySceneEditor } from '../../pages/config/entities/editors/memory-scene-editor'
@@ -64,7 +69,10 @@ const fader = css`
 `
 
 /** Range of the gradient speed fader (in seconds). */
-const gradientSpeedRange = { min: 200, max: 0.25 }
+const gradientSpeedRange = {
+  min: liveMemoryGradientMinSpeed,
+  max: liveMemoryGradientMaxSpeed,
+}
 
 export interface EditLiveMemoryArgs {
   name?: string
@@ -325,7 +333,7 @@ export const StatelessLiveMemoryWidget = ({
           <SyncedSpeedFader
             className={fader}
             {...gradientSpeedRange}
-            quadraticScale={1 / 5}
+            quadraticScale={liveMemoryGradientFaderQuadraticScale}
             speed={gradientSpeed}
             sync={sync}
             onChange={changeGradientSpeed}

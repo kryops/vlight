@@ -1,6 +1,7 @@
 import {
   ApiOutMessage,
   ApiStateMessage,
+  InputDeviceStatus,
   LiveChase,
   LiveMemory,
   LiveMovement,
@@ -175,6 +176,15 @@ function processApiMessage(message: ApiOutMessage, state: Partial<ApiState>) {
       state.sequences = {
         ...state.sequences,
         [message.id]: message.state as SequenceState,
+      }
+      break
+
+    // `null` (= removed) is kept here and passed on, so the main thread
+    // can remove the entry when applying the partial update
+    case 'input-device-state':
+      state.inputDevices = {
+        ...state.inputDevices,
+        [message.id]: message.state as InputDeviceStatus,
       }
       break
 

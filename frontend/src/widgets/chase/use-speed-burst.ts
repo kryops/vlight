@@ -1,10 +1,9 @@
 import { IdType, LiveChase } from '@vlight/types'
+import { liveChaseMaxSpeed } from '@vlight/controls'
 import { useRef } from 'react'
 
 import { setLiveChaseState, setLiveChaseStep } from '../../api'
 import { apiState } from '../../api/api-state'
-
-import { liveChaseMaxSpeed } from './constants'
 
 /**
  * Returns handlers to start and stop a speed burst for a live chase.

@@ -1,6 +1,7 @@
 import { css } from '@linaria/core'
 import {
   getGlobalSpeedBpm,
+  globalSpeedFaderQuadraticScale,
   globalSpeedMax,
   globalSpeedMin,
 } from '@vlight/controls'
@@ -172,7 +173,7 @@ export const ControlsWidget = ({ ...passThrough }: ControlsWidgetProps) => {
       <FaderWithContainer
         min={globalSpeedMin}
         max={globalSpeedMax}
-        quadraticScale={1 / 3}
+        quadraticScale={globalSpeedFaderQuadraticScale}
         value={globalSpeed}
         onChange={changeGlobalSpeed}
         hotkeys={faderHotkeys[0]}

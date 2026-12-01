@@ -12,6 +12,7 @@ test('config page links to all entity types', async ({ app }) => {
     'Actions',
     'Buttons',
     'Dynamic Pages',
+    'Input Devices',
   ]) {
     await expect(
       app.main.getByRole('link', { name, exact: true })

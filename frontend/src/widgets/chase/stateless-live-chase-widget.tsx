@@ -6,6 +6,9 @@ import {
   getLiveChaseFade,
   getLiveChaseFadeRatio,
   getLiveChaseSpeed,
+  liveChaseFaderQuadraticScale,
+  liveChaseMaxSpeed,
+  liveChaseMinSpeed,
   mapFixtureMemberList,
 } from '@vlight/controls'
 import { ensureBetween } from '@vlight/utils'
@@ -35,11 +38,6 @@ import {
 
 import { LiveChaseWidgetColorControls } from './live-chase-widget-color-controls'
 import { getLiveChaseSpeedChange } from './utils'
-import {
-  liveChaseFaderQuadraticScale,
-  liveChaseMaxSpeed,
-  liveChaseMinSpeed,
-} from './constants'
 import { LiveChaseWidgetTopControls } from './live-chase-widget-top-controls'
 import { LiveChaseWidgetBottomControls } from './live-chase-widget-bottom-controls'
 import { useSpeedBurst } from './use-speed-burst'

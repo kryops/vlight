@@ -6,7 +6,7 @@ FROM node:26-alpine
 WORKDIR /usr/src/app
 
 # see https://pkgs.alpinelinux.org
-RUN apk --no-cache add linux-headers eudev-dev libusb-dev
+RUN apk --no-cache add linux-headers eudev-dev libusb-dev alsa-lib-dev
 
 # Node 25+ images no longer ship Yarn/Corepack; the classic CLI delegates to the
 # release in .yarn/releases (yarnPath)
