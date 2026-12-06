@@ -2,6 +2,7 @@ import { InputDeviceType } from '@vlight/types'
 
 import { InputControlDefinition, InputDeviceTypeDefinition } from './types'
 import { launchpadMiniMk3 } from './launchpad-mini-mk3'
+import { launchpadMk2 } from './launchpad-mk2'
 import { xTouchCompact } from './x-touch-compact'
 
 export * from './types'
@@ -18,6 +19,7 @@ export const inputDeviceTypes: {
 } = {
   'x-touch-compact': xTouchCompact,
   'launchpad-mini-mk3': launchpadMiniMk3,
+  'launchpad-mk2': launchpadMk2,
 }
 
 const controlDefinitionCache = new Map<

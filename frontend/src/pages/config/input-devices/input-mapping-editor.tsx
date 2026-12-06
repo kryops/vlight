@@ -4,6 +4,8 @@ import { InputControlDefinition } from '@vlight/controls'
 import { useState } from 'react'
 
 import { editorTitle } from '../../../ui/css/editor-styles'
+import { Label } from '../../../ui/forms/label'
+import { TextInput } from '../../../ui/forms/typed-input'
 
 import { ButtonMappingEditor } from './button-mapping-editor'
 import { FaderMappingEditor } from './fader-mapping-editor'
@@ -34,6 +36,19 @@ export function InputMappingEditor({
     onChange(newMapping)
   }
 
+  const labelInput = mapping && (
+    <Label
+      label="Label"
+      input={
+        <TextInput
+          value={mapping.label}
+          onChange={label => change({ ...mapping, label })}
+        />
+      }
+      description="Displayed instead of the description of the mapping."
+    />
+  )
+
   return (
     <div className={container}>
       <h2 className={editorTitle}>{control.label}</h2>
@@ -42,12 +57,14 @@ export function InputMappingEditor({
           mapping={mapping?.type === 'fader' ? undefined : mapping}
           onChange={change}
           rgb={control.led === 'rgb'}
+          labelInput={labelInput}
         />
       ) : (
         <FaderMappingEditor
           mapping={mapping?.type === 'fader' ? mapping : undefined}
           onChange={change}
           encoder={control.kind === 'encoder'}
+          labelInput={labelInput}
         />
       )}
     </div>

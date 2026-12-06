@@ -8,7 +8,10 @@ import { DbEntity, Dictionary, EntityMembers, IdType } from './util'
  * Each type is handled by a driver in the backend, and defines its controls
  * (see `@vlight/controls`).
  */
-export type InputDeviceType = 'x-touch-compact' | 'launchpad-mini-mk3'
+export type InputDeviceType =
+  | 'x-touch-compact'
+  | 'launchpad-mini-mk3'
+  | 'launchpad-mk2'
 
 /** An RGB color (0-255 per channel). */
 export interface InputButtonColor {
@@ -17,8 +20,16 @@ export interface InputButtonColor {
   b: number
 }
 
+/** Properties shared by all mappings. */
+export interface InputMappingBase {
+  /**
+   * Label to display in the UI instead of the description of the mapping.
+   */
+  label?: string
+}
+
 /** Properties shared by all button mappings. */
-export interface InputButtonMappingBase {
+export interface InputButtonMappingBase extends InputMappingBase {
   /**
    * Color of the button's LED while it is inactive,
    * if the device supports RGB LEDs.
@@ -160,7 +171,7 @@ export type FaderTargetType = FaderTarget['type']
 /**
  * Maps a fader or encoder of an input device to a value.
  */
-export interface InputFaderMapping {
+export interface InputFaderMapping extends InputMappingBase {
   type: 'fader'
   target: FaderTarget
 

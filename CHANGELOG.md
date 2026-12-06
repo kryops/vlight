@@ -5,6 +5,7 @@
 - Added experimental support for external input devices 
   - Behringer X-Touch Compact
   - Novation Launchpad Mini MK3
+  - Novation Launchpad MK2
 
 ## November 2026
 

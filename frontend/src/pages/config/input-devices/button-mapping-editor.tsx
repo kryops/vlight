@@ -6,6 +6,7 @@ import {
   InputMapping,
   ProgrammableButtonMode,
 } from '@vlight/types'
+import { ReactNode } from 'react'
 
 import { CheckboxLabel } from '../../../ui/forms/checkbox'
 import { EntityReferenceSelect } from '../../../ui/forms/entity-reference-select'
@@ -63,18 +64,24 @@ export function ButtonMappingEditor({
   mapping,
   onChange,
   rgb,
+  labelInput,
 }: {
   mapping: Exclude<InputMapping, InputFaderMapping> | undefined
   onChange: (mapping: InputMapping | undefined) => void
   rgb: boolean
+  /** Input for the mapping's label, displayed below the type selection. */
+  labelInput: ReactNode
 }) {
   const changeType = (type: ButtonMappingType) => {
     if (type === (mapping?.type ?? 'none')) return
-    // keep the color when switching between mapping types
-    const color = mapping?.color && { color: mapping.color }
+    // keep the label and color when switching between mapping types
+    const common = {
+      ...(mapping?.label && { label: mapping.label }),
+      ...(mapping?.color && { color: mapping.color }),
+    }
     if (type === 'none') onChange(undefined)
-    else if (type === 'actions') onChange({ type, down: [], up: [], ...color })
-    else onChange({ type, id: '', ...color })
+    else if (type === 'actions') onChange({ type, down: [], up: [], ...common })
+    else onChange({ type, id: '', ...common })
   }
 
   return (
@@ -89,6 +96,7 @@ export function ButtonMappingEditor({
           />
         }
       />
+      {labelInput}
       {mapping?.type === 'button' && (
         <Label
           label="Button"

@@ -224,3 +224,62 @@ test('X-Touch: buttons have no color', async ({ api, app }) => {
   ).toHaveCount(0)
   await editor.cancel()
 })
+
+test('Launchpad MK2: layout and top row', async ({ api, app, universe }) => {
+  await addDevice(
+    api,
+    {
+      'pad-98': {
+        type: 'actions',
+        down: [{ type: 'channels', channels: { 20: 100 }, revert: true }],
+        up: [],
+      },
+    },
+    'launchpad-mk2'
+  )
+  await app.openEntityConfig('Input Devices')
+  await expect(app.entityEntry('Desk')).toContainText('Novation Launchpad MK2')
+  await app.entityEntry('Desk').click()
+  await expect(app.button('Mixer')).toBeVisible()
+  await expect(app.button('Record Arm')).toBeVisible()
+
+  await sendEvent(api, 'pad-98', { type: 'button', down: true })
+  await universe.expectChannels({ 20: 100 })
+  await sendEvent(api, 'pad-98', { type: 'button', down: false })
+  await universe.expectChannels({ 20: 0 })
+})
+
+test('mappings can have a label', async ({ api, app }) => {
+  await addDevice(api, {
+    'button-1': { type: 'actions', down: [], up: [] },
+    'fader-1': { type: 'fader', target: { type: 'channel', channel: 20 } },
+  })
+  await app.openEntityConfig('Input Devices')
+  await app.entityEntry('Desk').click()
+  const editor = app.entityEditor()
+
+  await expect(app.button('Button 1')).toContainText('0 Actions')
+  await app.button('Button 1').click()
+  await editor.fill('Label', 'Blackout')
+  await editor.save()
+  await expect(app.button('Button 1')).toContainText('Blackout')
+  await expect(app.button('Button 1')).not.toContainText('0 Actions')
+
+  // the label is kept when changing the mapping type
+  await app.button('Button 1').click()
+  await editor.toggle('Programmable button')
+  await editor.save()
+  await expect(app.button('Button 1')).toContainText('Blackout')
+
+  // clearing the label shows the description again
+  await app.button('Button 1').click()
+  await editor.fill('Label', '')
+  await editor.save()
+  await expect(app.button('Button 1')).toContainText('(none)')
+
+  await app.button('Fader 1').click()
+  await editor.fill('Label', 'Haze')
+  await editor.save()
+  await expect(app.button('Fader 1')).toContainText('Haze')
+  await expect(app.button('Fader 1')).not.toContainText('Channel 20')
+})

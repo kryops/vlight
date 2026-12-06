@@ -160,12 +160,13 @@ export function describeFaderTarget(
   }
 }
 
-/** Returns a short description of the mapping of a control. */
+/** Returns the label or a short description of the mapping of a control. */
 export function describeInputMapping(
   mapping: InputMapping,
   masterDataMaps: MasterDataMaps,
   apiState: Pick<ApiState, 'liveMemories' | 'liveChases' | 'liveMovements'>
 ): string {
+  if (mapping.label) return mapping.label
   switch (mapping.type) {
     case 'actions': {
       const count = mapping.down.length + mapping.up.length

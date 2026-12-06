@@ -10,7 +10,7 @@ import {
   faderTargetSupportsCoupleOn,
   FixtureMappingPrefix,
 } from '@vlight/controls'
-import { useCallback } from 'react'
+import { ReactNode, useCallback } from 'react'
 
 import { useMasterDataAndMaps } from '../../../hooks/api'
 import { useCommonFixtureMapping } from '../../../hooks/fixtures'
@@ -68,10 +68,13 @@ export function FaderMappingEditor({
   mapping,
   onChange,
   encoder,
+  labelInput,
 }: {
   mapping: InputFaderMapping | undefined
   onChange: (mapping: InputMapping | undefined) => void
   encoder: boolean
+  /** Input for the mapping's label, displayed below the type selection. */
+  labelInput: ReactNode
 }) {
   const changeType = (type: FaderTargetType | 'none') => {
     if (type === (mapping?.target.type ?? 'none')) return
@@ -79,6 +82,8 @@ export function FaderMappingEditor({
     const target = createFaderTarget(type)
     onChange({
       type: 'fader',
+      // keep the label when switching between target types
+      ...(mapping?.label && { label: mapping.label }),
       target,
       // coupled by default where supported
       ...(faderTargetSupportsCoupleOn(target) && { coupleOn: true }),
@@ -112,6 +117,7 @@ export function FaderMappingEditor({
             : undefined
         }
       />
+      {labelInput}
       {mapping && (
         <FaderTargetEditor target={mapping.target} onChange={changeTarget} />
       )}
