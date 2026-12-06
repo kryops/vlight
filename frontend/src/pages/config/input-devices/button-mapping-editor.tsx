@@ -6,7 +6,7 @@ import {
   InputMapping,
   ProgrammableButtonMode,
 } from '@vlight/types'
-import { ReactNode } from 'react'
+import { ReactNode, useState } from 'react'
 
 import { CheckboxLabel } from '../../../ui/forms/checkbox'
 import { EntityReferenceSelect } from '../../../ui/forms/entity-reference-select'
@@ -18,8 +18,11 @@ import {
 } from '../../../ui/forms/toggle-button-group'
 import { iconRevert } from '../../../ui/icons'
 import { Icon } from '../../../ui/icons/icon'
-import { baseline } from '../../../ui/styles'
+import { baseline, textShade } from '../../../ui/styles'
 import { ColorPicker } from '../../../ui/controls/colorpicker'
+import { colorToCss } from '../../../ui/controls/colorpicker/util'
+import { okCancel } from '../../../ui/overlays/buttons'
+import { showDialogWithReturnValue } from '../../../ui/overlays/dialog'
 import { ActionsEditor } from '../entities/editors/actions/actions-editor'
 
 const sectionHeader = css`
@@ -41,6 +44,20 @@ const description = css`
 `
 
 const clickable = css`
+  cursor: pointer;
+`
+
+const colorRow = css`
+  display: flex;
+  align-items: center;
+  gap: ${baseline(3)};
+  margin: ${baseline(2)} 0;
+`
+
+const colorSwatch = css`
+  width: ${baseline(16)};
+  height: ${baseline(6)};
+  border: 1px solid ${textShade(2)};
   cursor: pointer;
 `
 
@@ -126,6 +143,26 @@ export function ButtonMappingEditor({
 
 const defaultButtonColor: InputButtonColor = { r: 0, g: 0, b: 255 }
 
+function ColorPickerDialogContent({
+  initialValue,
+  onChange,
+}: {
+  initialValue: InputButtonColor
+  onChange: (color: InputButtonColor) => void
+}) {
+  const [color, setColor] = useState(initialValue)
+  return (
+    <ColorPicker
+      {...color}
+      onChange={({ r, g, b }) => {
+        setColor({ r, g, b })
+        onChange({ r, g, b })
+      }}
+      setDefaultHeight
+    />
+  )
+}
+
 function ButtonColorEditor({
   color,
   onChange,
@@ -133,8 +170,22 @@ function ButtonColorEditor({
   color: InputButtonColor | undefined
   onChange: (color: InputButtonColor | undefined) => void
 }) {
+  const openColorPicker = async (initialValue: InputButtonColor) => {
+    const result = await showDialogWithReturnValue<InputButtonColor>(
+      onColorChange => (
+        <ColorPickerDialogContent
+          initialValue={initialValue}
+          onChange={onColorChange}
+        />
+      ),
+      okCancel,
+      { title: 'Color', initialValue }
+    )
+    if (result) onChange(result)
+  }
+
   return (
-    <>
+    <div className={colorRow}>
       <CheckboxLabel
         className={clickable}
         value={!!color}
@@ -144,13 +195,17 @@ function ButtonColorEditor({
         Color
       </CheckboxLabel>
       {color && (
-        <ColorPicker
-          {...color}
-          onChange={({ r, g, b }) => onChange({ r, g, b })}
-          setDefaultHeight
+        <button
+          type="button"
+          className={colorSwatch}
+          style={{ background: colorToCss(color) }}
+          onClick={() => void openColorPicker(color)}
+          aria-label="Change color"
+          title="Change color"
+          data-color={colorToCss(color)}
         />
       )}
-    </>
+    </div>
   )
 }
 

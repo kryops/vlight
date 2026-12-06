@@ -157,6 +157,7 @@ test('creating a device and mapping a control in learn mode', async ({
 test('Launchpad: mapping pads with a base color', async ({
   api,
   app,
+  page,
   universe,
 }) => {
   await app.openEntityConfig('Input Devices')
@@ -176,6 +177,12 @@ test('Launchpad: mapping pads with a base color', async ({
   await app.button('Pad 11').click()
   await editor.toggle('Actions')
   await editor.check('Color')
+  // the color picker opens in a separate dialog
+  await editor.dialog.getByRole('button', { name: 'Change color' }).click()
+  const colorDialog = page.getByRole('dialog', { name: 'Color' })
+  await expect(colorDialog).toBeVisible()
+  await app.button('Cancel', colorDialog).click()
+  await expect(colorDialog).toBeHidden()
   await editor.save()
   await expect(
     app.button('Pad 11').locator('[data-color="rgb(0, 0, 255)"]')
@@ -282,4 +289,53 @@ test('mappings can have a label', async ({ api, app }) => {
   await editor.save()
   await expect(app.button('Fader 1')).toContainText('Haze')
   await expect(app.button('Fader 1')).not.toContainText('Channel 20')
+})
+
+test('copying and removing multiple mappings', async ({ api, app }) => {
+  await addDevice(api, {
+    'button-1': {
+      type: 'actions',
+      label: 'Flash',
+      down: [{ type: 'channels', channels: { 20: 100 }, revert: true }],
+      up: [],
+    },
+    'fader-1': { type: 'fader', target: { type: 'channel', channel: 20 } },
+  })
+  await app.openEntityConfig('Input Devices')
+  await app.entityEntry('Desk').click()
+
+  await app.button('Select').click()
+  await app.button('Button 1').click()
+  await expect(app.button('Button 1')).toHaveAttribute('aria-pressed', 'true')
+  await app.button('Copy').click()
+  await app.button('Clear selection').click()
+
+  // the mapping is only pasted to compatible controls
+  await app.button('Button 2').click()
+  await app.button('Button 3').click()
+  await app.button('Fader 2').click()
+  await app.button('Paste (2)').click()
+  await expect(app.button('Button 2')).toContainText('Flash')
+  await expect(app.button('Button 3')).toContainText('Flash')
+  await expect(app.button('Fader 2')).not.toContainText('Flash')
+
+  // selecting does not open the editor
+  await expect(app.dialog).toHaveCount(0)
+
+  await app.button('Button 1').click()
+  await app.button('Button 2').click()
+  await app.button('Fader 1').click()
+  await app.button('Remove (3)').click()
+  await app.confirm()
+  await expect(app.button('Button 1')).not.toContainText('Flash')
+  await expect(app.button('Button 2')).not.toContainText('Flash')
+  await expect(app.button('Fader 1')).not.toContainText('Channel 20')
+  await expect(app.button('Button 3')).toContainText('Flash')
+
+  // leaving select mode opens the editor again
+  await app.button('Select').click()
+  await app.button('Button 3').click()
+  await expect(
+    app.dialog.getByRole('heading', { name: 'Button 3' })
+  ).toBeVisible()
 })

@@ -88,3 +88,50 @@ test('saving the recorded changes to a new button', async ({
   await universe.expectChannels({ 1: 255 })
   await page.mouse.up()
 })
+
+test('saving the recorded changes to an input device button', async ({
+  api,
+  app,
+  page,
+  universe,
+}) => {
+  await api.send({
+    type: 'add-entity',
+    entity: 'inputDevices',
+    entry: {
+      id: 'desk',
+      name: 'Desk',
+      type: 'x-touch-compact',
+      port: 'e2e-not-connected',
+      mappings: { 'button-1': { type: 'button', id: '', label: 'Existing' } },
+    },
+  })
+
+  await app.toggleWidget('1 Dimmer')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await app.dialog.getByLabel('Save to').selectOption('Input Device: Desk')
+  // defaults to the first unmapped button
+  await expect(
+    app.dialog.getByLabel('Control').locator('option:checked')
+  ).toHaveText('Encoder 1 Push')
+  await app.dialog.getByLabel('Control').selectOption('Button 1: Existing')
+  await app.button('Ok', app.dialog).click()
+
+  // the mapping editor opens with the recorded actions, keeping the label
+  await expect(
+    app.dialog.getByRole('heading', { name: 'Button 1' })
+  ).toBeVisible()
+  await expect(app.dialog.getByLabel('Label')).toHaveValue('Existing')
+  await app.button('Ok', app.dialog).click()
+  await expect(
+    page.getByRole('button', { name: 'Record', exact: true })
+  ).toBeVisible()
+
+  await api.send({
+    type: 'input-device-event',
+    id: 'desk',
+    control: 'button-1',
+    event: { type: 'button', down: true },
+  })
+  await universe.expectChannels({ 1: 255 })
+})

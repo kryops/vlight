@@ -2,9 +2,13 @@ import {
   FaderTarget,
   FaderTargetType,
   IdType,
+  InputButtonActionsMapping,
+  InputDevice,
   InputMapping,
   MasterDataMaps,
+  ProgrammableButtonDownAction,
 } from '@vlight/types'
+import { InputControlDefinition, inputDeviceTypes } from '@vlight/controls'
 import { useCallback } from 'react'
 
 import { useApiState } from '../../../hooks/api'
@@ -178,5 +182,53 @@ export function describeInputMapping(
     }
     case 'fader':
       return describeFaderTarget(mapping.target, masterDataMaps, apiState)
+  }
+}
+
+/** Whether the mapping can be applied to the given control. */
+export function isMappingCompatible(
+  mapping: InputMapping,
+  control: InputControlDefinition
+): boolean {
+  return (control.kind === 'button') === (mapping.type !== 'fader')
+}
+
+/**
+ * Returns a copy of the mapping for the given control,
+ * without properties the control does not support.
+ */
+export function adaptMappingToControl(
+  mapping: InputMapping,
+  control: InputControlDefinition
+): InputMapping {
+  const copy = structuredClone(mapping)
+  if (copy.type !== 'fader' && control.led !== 'rgb') delete copy.color
+  return copy
+}
+
+/** Returns the display name of an input device. */
+export function getInputDeviceName(device: InputDevice): string {
+  return device.name ?? inputDeviceTypes[device.type]?.name ?? device.id
+}
+
+/**
+ * Returns an actions mapping with the given actions added to the press actions.
+ *
+ * Other button mappings are replaced, keeping their label and color.
+ */
+export function addActionsToButtonMapping(
+  mapping: InputMapping | undefined,
+  actions: ProgrammableButtonDownAction[]
+): InputButtonActionsMapping {
+  if (mapping?.type === 'actions') {
+    return { ...mapping, down: [...mapping.down, ...actions] }
+  }
+  const buttonMapping = mapping?.type === 'button' ? mapping : undefined
+  return {
+    type: 'actions',
+    ...(buttonMapping?.label && { label: buttonMapping.label }),
+    ...(buttonMapping?.color && { color: buttonMapping.color }),
+    down: actions,
+    up: [],
   }
 }

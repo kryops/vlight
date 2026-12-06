@@ -62,6 +62,7 @@ import {
   mdiGauge,
   mdiFullscreen,
   mdiContentCopy,
+  mdiContentPaste,
   mdiCursorMove,
   mdiEqualBox,
   mdiCodeEqual,
@@ -101,6 +102,7 @@ export const iconFullscreen = mdiFullscreen
 export const iconCompactView = mdiArrowCollapseAll
 export const iconFullView = mdiArrowExpandAll
 export const iconCopy = mdiContentCopy
+export const iconPaste = mdiContentPaste
 
 export const iconStart = mdiPlay
 export const iconStop = mdiStop

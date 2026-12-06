@@ -1,5 +1,5 @@
 import { css } from '@linaria/core'
-import { InputDevice, InputMapping } from '@vlight/types'
+import { InputMapping } from '@vlight/types'
 import {
   getInputControlDefinition,
   InputControlDefinition,
@@ -8,7 +8,6 @@ import {
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useParams } from 'react-router'
 
-import { editEntity } from '../../../api'
 import { apiState, apiStateEmitter } from '../../../api/api-state'
 import {
   useApiState,
@@ -19,8 +18,17 @@ import { BackArrow } from '../../../ui/components/back-arrow'
 import { BackLink } from '../../../ui/components/back-link'
 import { Header } from '../../../ui/containers/header'
 import { Icon } from '../../../ui/icons/icon'
-import { iconEdit, iconLearn } from '../../../ui/icons'
-import { okCancel } from '../../../ui/overlays/buttons'
+import {
+  iconCheckbox,
+  iconCheckbox_checked,
+  iconClose,
+  iconCopy,
+  iconDelete,
+  iconEdit,
+  iconLearn,
+  iconPaste,
+} from '../../../ui/icons'
+import { yesNo } from '../../../ui/overlays/buttons'
 import { showDialog } from '../../../ui/overlays/dialog'
 import {
   baseline,
@@ -34,8 +42,16 @@ import { colorToCss } from '../../../ui/controls/colorpicker/util'
 import { openEntityEditor } from '../entities/editors'
 import { entitiesPageRoute } from '../../routes'
 
-import { InputMappingEditor } from './input-mapping-editor'
-import { describeInputMapping } from './input-mapping-utils'
+import {
+  openInputMappingEditor,
+  saveInputMappings,
+} from './input-mapping-dialog'
+import {
+  adaptMappingToControl,
+  describeInputMapping,
+  getInputDeviceName,
+  isMappingCompatible,
+} from './input-mapping-utils'
 
 const statusBar = css`
   display: flex;
@@ -58,7 +74,7 @@ const statusDotConnected = css`
   background: ${successShade(0)};
 `
 
-const learnButton = css`
+const toolbarButton = css`
   display: inline-flex;
   align-items: center;
   gap: ${baseline()};
@@ -67,9 +83,14 @@ const learnButton = css`
   background: transparent;
   color: inherit;
   cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
 `
 
-const learnButtonActive = css`
+const toolbarButtonActive = css`
   background: ${primaryShade(1)};
   border-color: ${primaryShade(0)};
 `
@@ -125,6 +146,11 @@ const mappedCell = css`
   background: ${primaryShade(2)};
 `
 
+const selectedCell = css`
+  outline: 2px solid ${primaryShade(0)};
+  outline-offset: -2px;
+`
+
 const usedCell = css`
   @keyframes input-control-used {
     from {
@@ -153,47 +179,18 @@ const colorSwatch = css`
   border-radius: ${baseline(0.5)};
 `
 
-/**
- * Opens a dialog to edit the mapping of a single control,
- * and saves the device when confirmed.
- */
-async function openInputMappingEditor(
-  device: InputDevice,
-  control: InputControlDefinition
-) {
-  let newMapping: InputMapping | undefined = device.mappings[control.id]
-  const result = await showDialog(
-    <InputMappingEditor
-      control={control}
-      mapping={newMapping}
-      onChange={mapping => {
-        newMapping = mapping
-      }}
-    />,
-    okCancel,
-    { showCloseButton: true }
-  )
-  if (!result) return
-
-  // the device may have changed in the meantime
-  const currentDevice =
-    apiState.rawMasterData?.inputDevices.find(it => it.id === device.id) ??
-    device
-  const mappings = { ...currentDevice.mappings }
-  if (newMapping) mappings[control.id] = newMapping
-  else delete mappings[control.id]
-  editEntity('inputDevices', { ...currentDevice, mappings })
-}
-
 function ControlCell({
   control,
   mapping,
   used,
+  selected,
   onClick,
 }: {
   control: InputControlDefinition
   mapping: InputMapping | undefined
   used: boolean
+  /** Whether the control is selected; `undefined` outside of select mode. */
+  selected: boolean | undefined
   onClick: () => void
 }) {
   const masterDataMaps = useMasterDataMaps()
@@ -221,9 +218,11 @@ function ControlCell({
         control.kind === 'fader' && faderCell,
         control.kind === 'encoder' && encoderCell,
         mapping && mappedCell,
+        selected && selectedCell,
         used && usedCell
       )}
       onClick={onClick}
+      aria-pressed={selected}
       title={description ? `${control.label}: ${description}` : control.label}
       aria-label={control.label}
       data-control={control.id}
@@ -252,6 +251,11 @@ const InputDevicePage = () => {
   const device = useRawMasterData().inputDevices.find(it => it.id === id)
   const status = useApiState('inputDevices')[id ?? '']
   const [learn, setLearn] = useState(false)
+  const [selection, setSelection] = useState<Set<string> | null>(null)
+  const [clipboard, setClipboard] = useState<{
+    label: string
+    mapping: InputMapping
+  } | null>(null)
 
   const lastControl = status?.lastControl
   const lastControlCount = status?.lastControlCount
@@ -280,6 +284,60 @@ const InputDevicePage = () => {
 
   const typeDefinition = inputDeviceTypes[device.type]
 
+  const selectedControls = [...(selection ?? [])]
+    .map(controlId => getInputControlDefinition(device.type, controlId))
+    .filter(control => control !== undefined)
+  const selectedMappings = selectedControls.filter(
+    control => device.mappings[control.id]
+  )
+  const pasteTargets = clipboard
+    ? selectedControls.filter(control =>
+        isMappingCompatible(clipboard.mapping, control)
+      )
+    : []
+
+  const toggleSelected = (controlId: string) => {
+    const newSelection = new Set(selection)
+    if (newSelection.has(controlId)) newSelection.delete(controlId)
+    else newSelection.add(controlId)
+    setSelection(newSelection)
+  }
+
+  const copy = () => {
+    const [control] = selectedMappings
+    setClipboard({ label: control.label, mapping: device.mappings[control.id] })
+  }
+
+  const paste = () => {
+    if (!clipboard) return
+    saveInputMappings(
+      device,
+      Object.fromEntries(
+        pasteTargets.map(control => [
+          control.id,
+          adaptMappingToControl(clipboard.mapping, control),
+        ])
+      )
+    )
+    setSelection(new Set())
+  }
+
+  const remove = async () => {
+    const count = selectedMappings.length
+    const confirmed = await showDialog(
+      `Remove ${count} mapping${count === 1 ? '' : 's'}?`,
+      yesNo
+    )
+    if (!confirmed) return
+    saveInputMappings(
+      device,
+      Object.fromEntries(
+        selectedMappings.map(control => [control.id, undefined])
+      )
+    )
+    setSelection(new Set())
+  }
+
   return (
     <div>
       <Header
@@ -295,7 +353,7 @@ const InputDevicePage = () => {
         }
       >
         <BackArrow to={entitiesPageRoute('inputDevices')} />
-        <BackLink>{device.name ?? typeDefinition?.name ?? device.id}</BackLink>
+        <BackLink>{getInputDeviceName(device)}</BackLink>
       </Header>
 
       <div className={statusBar}>
@@ -308,11 +366,26 @@ const InputDevicePage = () => {
         <span className={hint}>{typeDefinition?.name ?? device.type}</span>
         <button
           type="button"
-          className={cx(learnButton, learn && learnButtonActive)}
-          onClick={() => setLearn(!learn)}
+          className={cx(toolbarButton, learn && toolbarButtonActive)}
+          onClick={() => {
+            setLearn(!learn)
+            setSelection(null)
+          }}
           aria-pressed={learn}
         >
           <Icon icon={iconLearn} inline /> Learn
+        </button>
+        <button
+          type="button"
+          className={cx(toolbarButton, selection && toolbarButtonActive)}
+          onClick={() => {
+            setSelection(selection ? null : new Set())
+            setLearn(false)
+          }}
+          aria-pressed={!!selection}
+        >
+          <Icon icon={selection ? iconCheckbox_checked : iconCheckbox} inline />{' '}
+          Select
         </button>
         {learn && (
           <span className={hint}>
@@ -320,6 +393,57 @@ const InputDevicePage = () => {
           </span>
         )}
       </div>
+
+      {selection && (
+        <div className={statusBar}>
+          <span className={hint}>{selection.size} selected</span>
+          <button
+            type="button"
+            className={toolbarButton}
+            onClick={copy}
+            disabled={selectedMappings.length !== 1}
+            title="Copy the mapping of the selected control"
+          >
+            <Icon icon={iconCopy} inline /> Copy
+          </button>
+          <button
+            type="button"
+            className={toolbarButton}
+            onClick={paste}
+            disabled={!pasteTargets.length}
+            title={
+              clipboard
+                ? `Paste the mapping of ${clipboard.label} to the selected controls`
+                : 'Copy a mapping first'
+            }
+          >
+            <Icon icon={iconPaste} inline /> Paste
+            {pasteTargets.length > 0 && ` (${pasteTargets.length})`}
+          </button>
+          <button
+            type="button"
+            className={toolbarButton}
+            onClick={remove}
+            disabled={!selectedMappings.length}
+          >
+            <Icon icon={iconDelete} inline /> Remove
+            {selectedMappings.length > 0 && ` (${selectedMappings.length})`}
+          </button>
+          <button
+            type="button"
+            className={toolbarButton}
+            onClick={() => setSelection(new Set())}
+            disabled={!selection.size}
+          >
+            <Icon icon={iconClose} inline /> Clear selection
+          </button>
+          <span className={hint}>
+            {clipboard
+              ? `Copied: ${clipboard.label}`
+              : 'Click controls to select them.'}
+          </span>
+        </div>
+      )}
 
       <div className={sectionContainer}>
         {typeDefinition?.layout.map((layoutSection, sectionIndex) => {
@@ -343,7 +467,12 @@ const InputDevicePage = () => {
                       control={control}
                       mapping={device.mappings[control.id]}
                       used={control.id === lastControl}
-                      onClick={() => openInputMappingEditor(device, control)}
+                      selected={selection?.has(control.id)}
+                      onClick={() =>
+                        selection
+                          ? toggleSelected(control.id)
+                          : openInputMappingEditor(device, control)
+                      }
                     />
                   ) : (
                     <div key={`empty-${rowIndex}-${columnIndex}`} />
