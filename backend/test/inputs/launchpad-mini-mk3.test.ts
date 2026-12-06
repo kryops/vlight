@@ -92,14 +92,14 @@ describe('inputs/drivers/launchpad-mini-mk3', () => {
       active: false,
       mapped: false,
     })
-    // active: white
+    // active with color: full brightness
     session.setFeedback('pad-11', {
       type: 'button',
       active: true,
       mapped: true,
       color: { r: 255, g: 0, b: 0 },
     })
-    // inactive with color: RGB SysEx (0-127)
+    // inactive with color: dimmed RGB SysEx (0-127)
     session.setFeedback('pad-11', {
       type: 'button',
       active: false,
@@ -138,12 +138,12 @@ describe('inputs/drivers/launchpad-mini-mk3', () => {
     session.setFeedback('fader-1', { type: 'value', value: 1 })
     expect(sent).toEqual([
       [0x90, 11, 0],
-      [0x90, 11, 3],
-      [...header, 0x03, 0x03, 11, 127, 64, 0, 0xf7],
+      [...header, 0x03, 0x03, 11, 127, 0, 0, 0xf7],
+      [...header, 0x03, 0x03, 11, 32, 16, 0, 0xf7],
       [0x90, 11, 1],
       [0xb0, 91, 3],
       [0xb0, 19, 0],
-      [...header, 0x03, 0x03, 89, 0, 0, 127, 0xf7],
+      [...header, 0x03, 0x03, 89, 0, 0, 32, 0xf7],
     ])
   })
 })

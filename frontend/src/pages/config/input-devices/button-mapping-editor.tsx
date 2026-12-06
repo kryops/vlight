@@ -190,7 +190,7 @@ function ButtonColorEditor({
         className={clickable}
         value={!!color}
         onChange={enabled => onChange(enabled ? defaultButtonColor : undefined)}
-        title="Color of the button while it is inactive. Active buttons are white."
+        title="Color of the button: dimmed while inactive, full brightness while active. Defaults to white."
       >
         Color
       </CheckboxLabel>

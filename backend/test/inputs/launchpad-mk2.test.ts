@@ -95,7 +95,7 @@ describe('inputs/drivers/launchpad-mk2', () => {
       mapped: true,
       color: { r: 255, g: 0, b: 0 },
     })
-    // inactive with color: RGB SysEx (0-63)
+    // inactive with color: dimmed RGB SysEx (0-63)
     session.setFeedback('pad-11', {
       type: 'button',
       active: false,
@@ -134,12 +134,12 @@ describe('inputs/drivers/launchpad-mk2', () => {
     session.setFeedback('fader-1', { type: 'value', value: 1 })
     expect(sent).toEqual([
       [0x90, 11, 0],
-      [0x90, 11, 3],
-      [...header, 0x0b, 11, 63, 32, 0, 0xf7],
+      [...header, 0x0b, 11, 63, 0, 0, 0xf7],
+      [...header, 0x0b, 11, 16, 8, 0, 0xf7],
       [0x90, 11, 1],
       [0x90, 19, 3],
       [0xb0, 104, 3],
-      [...header, 0x0b, 111, 0, 0, 63, 0xf7],
+      [...header, 0x0b, 111, 0, 0, 16, 0xf7],
     ])
   })
 })

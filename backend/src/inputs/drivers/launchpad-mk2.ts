@@ -1,6 +1,7 @@
 import { InputButtonColor } from '@vlight/types'
 import { logger } from '@vlight/utils'
 
+import { getButtonColor } from './launchpad-utils'
 import { InputDriver, InputDriverSession } from './types'
 
 /*
@@ -48,7 +49,7 @@ const topRowControlOffset = 91
 const paletteOff = 0
 /** Dim white, for mapped buttons without color. */
 const paletteDimWhite = 1
-/** Full white, for active buttons. */
+/** Full white, for active buttons without color. */
 const paletteWhite = 3
 
 /** Returns whether the number is a pad of the 8x8 grid or the right column (sent as notes). */
@@ -148,9 +149,11 @@ export const launchpadMk2Driver: InputDriver = {
         if (!n) return
 
         if (!feedback.mapped) setPaletteColor(n, paletteOff)
-        else if (feedback.active) setPaletteColor(n, paletteWhite)
-        else if (feedback.color) setRgbColor(n, feedback.color)
-        else setPaletteColor(n, paletteDimWhite)
+        else if (feedback.color) {
+          setRgbColor(n, getButtonColor(feedback.color, feedback.active))
+        } else {
+          setPaletteColor(n, feedback.active ? paletteWhite : paletteDimWhite)
+        }
       },
 
       close: () => {

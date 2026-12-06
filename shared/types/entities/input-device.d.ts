@@ -31,10 +31,10 @@ export interface InputMappingBase {
 /** Properties shared by all button mappings. */
 export interface InputButtonMappingBase extends InputMappingBase {
   /**
-   * Color of the button's LED while it is inactive,
-   * if the device supports RGB LEDs.
+   * Color of the button's LED, if the device supports RGB LEDs.
    *
-   * Active buttons are displayed in bright white, unmapped buttons are off.
+   * Displayed dimmed while the button is inactive, and at full brightness while it is active.
+   * Without a color, dim and bright white are used. Unmapped buttons are off.
    */
   color?: InputButtonColor
 }
