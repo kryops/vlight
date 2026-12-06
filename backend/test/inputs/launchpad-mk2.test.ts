@@ -135,11 +135,11 @@ describe('inputs/drivers/launchpad-mk2', () => {
     expect(sent).toEqual([
       [0x90, 11, 0],
       [...header, 0x0b, 11, 63, 0, 0, 0xf7],
-      [...header, 0x0b, 11, 16, 8, 0, 0xf7],
+      [...header, 0x0b, 11, 9, 5, 0, 0xf7],
       [0x90, 11, 1],
       [0x90, 19, 3],
       [0xb0, 104, 3],
-      [...header, 0x0b, 111, 0, 0, 16, 0xf7],
+      [...header, 0x0b, 111, 0, 0, 9, 0xf7],
     ])
   })
 })

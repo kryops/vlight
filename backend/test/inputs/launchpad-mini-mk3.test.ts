@@ -139,11 +139,11 @@ describe('inputs/drivers/launchpad-mini-mk3', () => {
     expect(sent).toEqual([
       [0x90, 11, 0],
       [...header, 0x03, 0x03, 11, 127, 0, 0, 0xf7],
-      [...header, 0x03, 0x03, 11, 32, 16, 0, 0xf7],
+      [...header, 0x03, 0x03, 11, 19, 10, 0, 0xf7],
       [0x90, 11, 1],
       [0xb0, 91, 3],
       [0xb0, 19, 0],
-      [...header, 0x03, 0x03, 89, 0, 0, 32, 0xf7],
+      [...header, 0x03, 0x03, 89, 0, 0, 19, 0xf7],
     ])
   })
 })

@@ -1,7 +1,7 @@
 import { InputButtonColor } from '@vlight/types'
 
 /** Brightness of the color of inactive buttons, relative to active ones. */
-const inactiveBrightness = 0.2
+const inactiveBrightness = 0.15
 
 /**
  * Returns the color to display for a button with a color:
