@@ -153,3 +153,34 @@ test('deleting a memory removes it from input device mappings', async ({
   await expect(app.button('Fader 1')).not.toContainText('Red Pars')
   await expect(app.button('Button 1')).toContainText('1 Action')
 })
+
+test('deleting a live chase removes it from tap sync mappings', async ({
+  api,
+  app,
+}) => {
+  await api.send({
+    type: 'add-entity',
+    entity: 'inputDevices',
+    entry: {
+      id: 'desk',
+      name: 'Desk',
+      type: 'x-touch-compact',
+      port: 'e2e-not-connected',
+      mappings: {
+        'button-1': {
+          type: 'tap-sync',
+          target: { type: 'live-chase', ids: ['1'] },
+        },
+        'button-2': { type: 'tap-sync', target: { type: 'global-speed' } },
+      },
+    },
+  })
+
+  await app.navigate('Chases')
+  await app.button('Delete', app.widget('Red/Blue Chase')).click()
+  await app.confirm()
+  await expect(app.widget('Red/Blue Chase')).toBeHidden()
+
+  await app.openEntityConfig('Input Devices')
+  await expect(app.entityEntry('Desk')).toContainText('1 Mappings')
+})

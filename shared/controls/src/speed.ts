@@ -145,3 +145,66 @@ export function getLiveMemoryGradientSpeed(
     globalSpeed
   )
 }
+
+/** Maximum time in ms between taps before a tap is considered the start of a new speed. */
+const tapResetMsThreshold = 5000
+
+/**
+ * Factor of going faster/slower than before to reset the last taps:
+ * - when going faster, only the last tap is kept
+ * - when going slower, no taps are kept
+ */
+const tapResetDifferenceThreshold = 2
+
+/** Maximum number of subsequent taps to take into account for computation. */
+const tapMaxCount = 3
+
+/**
+ * Registers a tap for tap sync.
+ *
+ * @param taps the times of the previous taps (in ms), as returned by the last call
+ * @param now the time of the new tap (in ms)
+ * @returns the times of the taps to pass to the next call,
+ *   and the new speed in seconds (`undefined` if it cannot be computed yet)
+ */
+export function registerTap(
+  taps: number[],
+  now: number
+): { taps: number[]; speed: number | undefined } {
+  let newTaps = taps
+
+  // reset after threshold has passed
+  if (
+    newTaps.length &&
+    newTaps[newTaps.length - 1] < now - tapResetMsThreshold
+  ) {
+    newTaps = []
+  }
+
+  if (newTaps.length > 1) {
+    const lastValue = newTaps[newTaps.length - 1]
+    const lastDiff = lastValue - newTaps[newTaps.length - 2]
+    const currentDiff = now - lastValue
+
+    // when going faster => only keep last tap
+    if (currentDiff < lastDiff / tapResetDifferenceThreshold) {
+      newTaps = newTaps.slice(-1)
+    }
+    // when going slower => reset completely
+    else if (currentDiff > lastDiff * tapResetDifferenceThreshold) {
+      newTaps = []
+    }
+  }
+
+  // count 3 taps max
+  if (newTaps.length >= tapMaxCount) {
+    newTaps = newTaps.slice(-1 * tapMaxCount + 1)
+  }
+
+  newTaps = [...newTaps, now]
+
+  if (newTaps.length < 2) return { taps: newTaps, speed: undefined }
+  const speed =
+    (newTaps[newTaps.length - 1] - newTaps[0]) / 1000 / (newTaps.length - 1)
+  return { taps: newTaps, speed: speed || undefined }
+}

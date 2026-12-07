@@ -74,10 +74,43 @@ export interface InputButtonReferenceMapping extends InputButtonMappingBase {
   id: IdType
 }
 
+/** Tap sync for the global speed. */
+export interface GlobalSpeedTapSyncTarget {
+  type: 'global-speed'
+}
+
+/**
+ * Tap sync for the speed of one or multiple live chases, live movements,
+ * or the gradient speed of live memories.
+ *
+ * Entities that are synced to the global speed sync the global speed instead.
+ */
+export interface LiveEntityTapSyncTarget {
+  type: 'live-chase' | 'live-movement' | 'live-memory'
+  ids: IdType[]
+}
+
+/** A speed that can be set by tapping a button repeatedly. */
+export type TapSyncTarget = GlobalSpeedTapSyncTarget | LiveEntityTapSyncTarget
+
+/** The type of a {@link TapSyncTarget}. */
+export type TapSyncTargetType = TapSyncTarget['type']
+
+/**
+ * Maps a button of an input device to a tap sync:
+ * Tapping it repeatedly sets the target's speed to the time between the taps,
+ * like the tap sync buttons in the UI.
+ */
+export interface InputButtonTapSyncMapping extends InputButtonMappingBase {
+  type: 'tap-sync'
+  target: TapSyncTarget
+}
+
 /** Mapping of a button of an input device. */
 export type InputButtonMapping =
   | InputButtonActionsMapping
   | InputButtonReferenceMapping
+  | InputButtonTapSyncMapping
 
 /** Controls a single DMX channel. */
 export interface ChannelFaderTarget {

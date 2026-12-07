@@ -12,6 +12,8 @@ import {
 } from '@vlight/types'
 import { ChannelType } from '@vlight/controls'
 
+import { createAction } from './editors/actions/action-utils'
+
 type WithoutId<T> = Omit<T, 'id'>
 
 export function newFixtureTypeFactory(): WithoutId<FixtureType> {
@@ -76,7 +78,7 @@ export function newDynamicPageFactory(): WithoutId<DynamicPage> {
 export function newButtonFactory(): WithoutId<ProgrammableButton> {
   return {
     label: 'New Button',
-    down: [],
+    down: [createAction('action')],
     up: [],
   }
 }

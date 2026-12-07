@@ -190,7 +190,7 @@ test('creating a button with a hotkey', async ({ app, page, universe }) => {
   const editor = app.entityEditor()
   await editor.fill('Label', 'Hotkey Button')
   await editor.fill('Hotkey', 'q')
-  await app.button('Add action', app.dialog).first().click()
+  // a new button already contains an action
   await app.dialog
     .getByRole('combobox', { name: 'Named action' })
     .first()

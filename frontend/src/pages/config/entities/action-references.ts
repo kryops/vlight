@@ -144,15 +144,14 @@ export function removeIdsFromMapping(
         ? null
         : mapping
     }
-    if (mapping.type !== 'fader') return mapping
+    if (mapping.type !== 'fader' && mapping.type !== 'tap-sync') return mapping
     const { target } = mapping
     if (target.type !== type || !('ids' in target)) return mapping
     const ids = target.ids ?? []
     if (!ids.some(id => idsToRemove.includes(id))) return mapping
     const newIds = ids.filter(id => !idsToRemove.includes(id))
-    return newIds.length
-      ? { ...mapping, target: { ...target, ids: newIds } }
-      : null
+    if (!newIds.length) return null
+    return { ...mapping, target: { ...target, ids: newIds } } as InputMapping
   }
 }
 

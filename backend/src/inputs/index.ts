@@ -28,6 +28,7 @@ import {
   openMidiConnection,
 } from './midi'
 import { inputDeviceStatuses } from './state'
+import { forgetTaps, tapSync } from './tap-sync'
 
 /** How often to look for connected or disconnected devices (in ms). */
 const portScanInterval = 2000
@@ -81,7 +82,13 @@ const inlineButtonHandler = createButtonHandler(inlineButtonStates, () => {
   // the feedback is updated in the next interval
 })
 
-/** Returns the ID to track the state of a button mapping with inline actions. */
+/** IDs of the tap sync button mappings that are currently pressed. */
+const pressedTapSyncButtons = new Set<IdType>()
+
+/**
+ * Returns the ID to track the state of a button mapping with inline actions
+ * or tap sync.
+ */
 function getInlineButtonId(deviceId: IdType, controlId: string): IdType {
   return `${deviceId}/${controlId}`
 }
@@ -241,6 +248,14 @@ function handleControlEvent(
         )
       } else if (mapping?.type === 'button') {
         handleApiMessage({ type: 'button', id: mapping.id, down: event.down })
+      } else if (mapping?.type === 'tap-sync') {
+        const inlineId = getInlineButtonId(device.id, controlId)
+        if (event.down) {
+          pressedTapSyncButtons.add(inlineId)
+          tapSync(inlineId, mapping.target)
+        } else {
+          pressedTapSyncButtons.delete(inlineId)
+        }
       }
       // the device may have changed the LED on its own
       sentFeedback.delete(controlId)
@@ -306,6 +321,15 @@ function getButtonFeedback(
         mapped: true,
         ...(mapping.color && { color: mapping.color }),
       }
+    case 'tap-sync':
+      return {
+        type: 'button',
+        active: pressedTapSyncButtons.has(
+          getInlineButtonId(deviceId, controlId)
+        ),
+        mapped: true,
+        ...(mapping.color && { color: mapping.color }),
+      }
     default:
       return { type: 'button', active: false, mapped: false }
   }
@@ -354,9 +378,20 @@ function updateFeedback() {
   }
 }
 
+/** Returns the current mapping type of the given inline button ID. */
+function getMappingType(inlineId: IdType): InputMapping['type'] | undefined {
+  const separatorIndex = inlineId.lastIndexOf('/')
+  const deviceId = inlineId.slice(0, separatorIndex)
+  const controlId = inlineId.slice(separatorIndex + 1)
+  return runtimes.get(deviceId)?.device.mappings[controlId]?.type
+}
+
 /** Synchronizes the device runtimes with the master data. */
 function reload(reloadState?: boolean) {
-  if (reloadState) inlineButtonHandler.clear()
+  if (reloadState) {
+    inlineButtonHandler.clear()
+    forgetTaps()
+  }
 
   const devices = masterData.inputDevices
 
@@ -400,13 +435,14 @@ function reload(reloadState?: boolean) {
 
   // forget the state of inline button mappings that were changed or removed
   for (const inlineId of inlineButtonHandler.getIds()) {
-    const separatorIndex = inlineId.lastIndexOf('/')
-    const deviceId = inlineId.slice(0, separatorIndex)
-    const controlId = inlineId.slice(separatorIndex + 1)
-    if (
-      runtimes.get(deviceId)?.device.mappings[controlId]?.type !== 'actions'
-    ) {
+    if (getMappingType(inlineId) !== 'actions') {
       inlineButtonHandler.forget(inlineId)
+    }
+  }
+  forgetTaps(inlineId => getMappingType(inlineId) === 'tap-sync')
+  for (const inlineId of pressedTapSyncButtons) {
+    if (getMappingType(inlineId) !== 'tap-sync') {
+      pressedTapSyncButtons.delete(inlineId)
     }
   }
 

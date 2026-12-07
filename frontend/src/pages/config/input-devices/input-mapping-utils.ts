@@ -7,6 +7,8 @@ import {
   InputMapping,
   MasterDataMaps,
   ProgrammableButtonDownAction,
+  TapSyncTarget,
+  TapSyncTargetType,
 } from '@vlight/types'
 import { InputControlDefinition, inputDeviceTypes } from '@vlight/controls'
 import { useCallback } from 'react'
@@ -32,6 +34,14 @@ export const faderTargetTypeNames: { [type in FaderTargetType]: string } = {
   channel: 'DMX Channel',
   'dmx-master': 'DMX Master',
   'global-speed': 'Global Speed',
+}
+
+/** Display names of the tap sync target types. */
+export const tapSyncTargetTypeNames: { [type in TapSyncTargetType]: string } = {
+  'global-speed': 'Global Speed',
+  'live-chase': 'Live Chase',
+  'live-movement': 'Movement',
+  'live-memory': 'Live Memory (Gradient)',
 }
 
 type LiveTargetType = Extract<
@@ -96,7 +106,7 @@ function getLiveEntityTitle(
  * Returns the IDs of all live entities of the given fader target type
  * (empty for other types), and a function to get their display names.
  */
-export function useLiveEntityIds(type: FaderTargetType) {
+export function useLiveEntityIds(type: FaderTargetType | TapSyncTargetType) {
   const liveMemories = useApiState('liveMemories')
   const liveChases = useApiState('liveChases')
   const liveMovements = useApiState('liveMovements')
@@ -164,6 +174,17 @@ export function describeFaderTarget(
   }
 }
 
+/** Returns a short description of a tap sync target. */
+export function describeTapSyncTarget(
+  target: TapSyncTarget,
+  apiState: Pick<ApiState, 'liveMemories' | 'liveChases' | 'liveMovements'>
+): string {
+  if (target.type === 'global-speed') return 'Tap: Global Speed'
+  return `Tap: ${joinNames(target.ids, id =>
+    getLiveEntityTitle(target.type, id, apiState)
+  )}`
+}
+
 /** Returns the label or a short description of the mapping of a control. */
 export function describeInputMapping(
   mapping: InputMapping,
@@ -182,6 +203,8 @@ export function describeInputMapping(
     }
     case 'fader':
       return describeFaderTarget(mapping.target, masterDataMaps, apiState)
+    case 'tap-sync':
+      return describeTapSyncTarget(mapping.target, apiState)
   }
 }
 
@@ -223,7 +246,7 @@ export function addActionsToButtonMapping(
   if (mapping?.type === 'actions') {
     return { ...mapping, down: [...mapping.down, ...actions] }
   }
-  const buttonMapping = mapping?.type === 'button' ? mapping : undefined
+  const buttonMapping = mapping?.type !== 'fader' ? mapping : undefined
   return {
     type: 'actions',
     ...(buttonMapping?.label && { label: buttonMapping.label }),

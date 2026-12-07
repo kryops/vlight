@@ -114,7 +114,7 @@ test('adding a button from the page', async ({ app, universe }) => {
   const editor = app.entityEditor()
   await editor.fill('Label', 'Dimmer Toggle')
   await editor.select('Mode', 'Toggle: Press again to deactivate')
-  await app.button('Add action', app.dialog).first().click()
+  // a new button already contains an action
   await app.dialog
     .getByRole('combobox', { name: 'Named action' })
     .first()

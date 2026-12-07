@@ -9,6 +9,7 @@ import {
   getLiveChaseFade,
   getLiveChaseSpeed,
   getSyncedSpeed,
+  registerTap,
 } from '../src'
 
 const chase: LiveChase = {
@@ -82,5 +83,41 @@ describe('live chase speed and fade', () => {
         0.5
       )
     ).toBe(0.25)
+  })
+})
+
+describe('registerTap', () => {
+  const tapAll = (times: number[]) => {
+    let taps: number[] = []
+    let speed: number | undefined
+    for (const time of times) {
+      ;({ taps, speed } = registerTap(taps, time))
+    }
+    return { taps, speed }
+  }
+
+  it('returns no speed for the first tap', () => {
+    expect(registerTap([], 1000)).toEqual({ taps: [1000], speed: undefined })
+  })
+
+  it('averages the time between the last 3 taps', () => {
+    expect(tapAll([0, 500]).speed).toBe(0.5)
+    expect(tapAll([0, 500, 1100]).speed).toBe(0.55)
+    expect(tapAll([0, 500, 1100, 1700])).toEqual({
+      taps: [500, 1100, 1700],
+      speed: 0.6,
+    })
+  })
+
+  it('starts over after a long pause', () => {
+    expect(tapAll([0, 500, 6000]).speed).toBeUndefined()
+  })
+
+  it('only keeps the last tap when going much faster', () => {
+    expect(tapAll([0, 1000, 2000, 2200]).speed).toBeCloseTo(0.2)
+  })
+
+  it('starts over when going much slower', () => {
+    expect(tapAll([0, 200, 400, 1400]).speed).toBeUndefined()
   })
 })

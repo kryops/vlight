@@ -179,6 +179,12 @@ const colorSwatch = css`
   border-radius: ${baseline(0.5)};
 `
 
+/**
+ * Time in ms after which another use of the same fader or encoder
+ * is no longer considered part of the same movement.
+ */
+const continuousUseThreshold = 1000
+
 function ControlCell({
   control,
   mapping,
@@ -260,25 +266,52 @@ const InputDevicePage = () => {
   const lastControl = status?.lastControl
   const lastControlCount = status?.lastControlCount
 
+  const selecting = selection !== null
+
+  const toggleSelected = (controlId: string) =>
+    setSelection(current => {
+      const newSelection = new Set(current)
+      if (newSelection.has(controlId)) newSelection.delete(controlId)
+      else newSelection.add(controlId)
+      return newSelection
+    })
+
   const onControlUsed = useEffectEvent((controlId: string) => {
     if (!device) return
     const control = getInputControlDefinition(device.type, controlId)
     if (!control) return
+    if (selecting) {
+      toggleSelected(controlId)
+      return
+    }
     setLearn(false)
     void openInputMappingEditor(device, control)
   })
 
-  // learn mode: wait for the next use of a control on the device
+  // learn/select mode: wait for the next use of a control on the device
   useEffect(() => {
-    if (!learn || !id) return
-    const startCount = apiState.inputDevices[id]?.lastControlCount
+    if ((!learn && !selecting) || !id || !device) return
+    let lastCount = apiState.inputDevices[id]?.lastControlCount
+    let lastControlId: string | undefined
+    let lastTime = 0
     return apiStateEmitter.on('inputDevices', () => {
       const current = apiState.inputDevices[id]
-      if (current?.lastControl && current.lastControlCount !== startCount) {
-        onControlUsed(current.lastControl)
+      if (!current?.lastControl || current.lastControlCount === lastCount) {
+        return
       }
+      lastCount = current.lastControlCount
+      const now = Date.now()
+      // faders and encoders report their use repeatedly while being moved
+      const continuousUse =
+        current.lastControl === lastControlId &&
+        now - lastTime < continuousUseThreshold &&
+        getInputControlDefinition(device.type, current.lastControl)?.kind !==
+          'button'
+      lastControlId = current.lastControl
+      lastTime = now
+      if (!continuousUse) onControlUsed(current.lastControl)
     })
-  }, [learn, id])
+  }, [learn, selecting, id, device])
 
   if (!device) return null
 
@@ -295,13 +328,6 @@ const InputDevicePage = () => {
         isMappingCompatible(clipboard.mapping, control)
       )
     : []
-
-  const toggleSelected = (controlId: string) => {
-    const newSelection = new Set(selection)
-    if (newSelection.has(controlId)) newSelection.delete(controlId)
-    else newSelection.add(controlId)
-    setSelection(newSelection)
-  }
 
   const copy = () => {
     const [control] = selectedMappings
@@ -440,7 +466,7 @@ const InputDevicePage = () => {
           <span className={hint}>
             {clipboard
               ? `Copied: ${clipboard.label}`
-              : 'Click controls to select them.'}
+              : 'Click controls or use them on the device to select them.'}
           </span>
         </div>
       )}

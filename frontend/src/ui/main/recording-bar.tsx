@@ -329,6 +329,8 @@ async function saveActions(actions: Action[]): Promise<boolean> {
     const button: ProgrammableButton = existing ?? {
       id: '',
       ...newButtonFactory(),
+      // only the recorded actions
+      down: [],
     }
     return openEntityEditor('buttons', {
       ...button,

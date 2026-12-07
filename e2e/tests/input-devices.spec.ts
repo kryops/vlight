@@ -1,3 +1,4 @@
+import { Locator } from '@playwright/test'
 import { InputControlEvent, InputDevice } from '@vlight/types'
 
 import { test, expect, VLightApi } from '../src/fixtures'
@@ -338,4 +339,100 @@ test('copying and removing multiple mappings', async ({ api, app }) => {
   await expect(
     app.dialog.getByRole('heading', { name: 'Button 3' })
   ).toBeVisible()
+})
+
+test('tap sync mappings set the speed of their target', async ({
+  api,
+  app,
+}) => {
+  await addDevice(api, {
+    'button-1': { type: 'tap-sync', target: { type: 'global-speed' } },
+    'button-2': {
+      type: 'tap-sync',
+      target: { type: 'live-chase', ids: ['1'] },
+    },
+  })
+
+  const tap = async (control: string) => {
+    for (let i = 0; i < 3; i++) {
+      await sendEvent(api, control, { type: 'button', down: true })
+      await sendEvent(api, control, { type: 'button', down: false })
+      await app.page.waitForTimeout(250)
+    }
+  }
+
+  // the API roundtrips delay the taps a little, especially under load
+  const expectTappedSpeed = async (fader: Locator) => {
+    const getSpeed = async () =>
+      parseFloat((await fader.getAttribute('aria-valuetext')) ?? '')
+    // the initial speeds are slower
+    await expect.poll(getSpeed).toBeLessThan(0.45)
+    expect(await getSpeed()).toBeGreaterThanOrEqual(0.25)
+  }
+
+  await app.navigate('Global Controls')
+  const globalSpeed = app.fader('Speed', app.widget('Controls')).locator
+  await expect(globalSpeed).toHaveAttribute('aria-valuetext', '0.50s')
+  await tap('button-1')
+  await expectTappedSpeed(globalSpeed)
+
+  await app.navigate('Chases')
+  const chaseSpeed = app.fader('Speed', app.widget('Red/Blue Chase')).locator
+  await expect(chaseSpeed).toHaveAttribute('aria-valuetext', '1.00s')
+  await tap('button-2')
+  await expectTappedSpeed(chaseSpeed)
+})
+
+test('creating action and tap sync mappings', async ({ api, app }) => {
+  await addDevice(api, {})
+  await app.openEntityConfig('Input Devices')
+  await app.entityEntry('Desk').click()
+  const editor = app.entityEditor()
+
+  // a new actions mapping already contains an action
+  await app.button('Button 1').click()
+  await editor.toggle('Actions')
+  await expect(
+    app.dialog.getByRole('combobox', { name: 'Action type' })
+  ).toHaveCount(1)
+  await editor.save()
+  await expect(app.button('Button 1')).toContainText('1 Action')
+
+  await app.button('Button 2').click()
+  await editor.toggle('Tap sync')
+  await editor.save()
+  await expect(app.button('Button 2')).toContainText('Tap: Global Speed')
+
+  await app.button('Button 2').click()
+  await editor.select('Speed', 'Live Chase')
+  await editor.toggle('Red/Blue Chase')
+  await editor.save()
+  await expect(app.button('Button 2')).toContainText('Tap: Red/Blue Chase')
+})
+
+test('using controls on the device selects them in select mode', async ({
+  api,
+  app,
+}) => {
+  await addDevice(api, {})
+  await app.openEntityConfig('Input Devices')
+  await app.entityEntry('Desk').click()
+
+  await app.button('Select').click()
+  await sendEvent(api, 'button-1', { type: 'button', down: true })
+  await sendEvent(api, 'button-1', { type: 'button', down: false })
+  await expect(app.button('Button 1')).toHaveAttribute('aria-pressed', 'true')
+
+  // moving a fader only selects it once
+  for (const value of [0.2, 0.4, 0.6, 0.8]) {
+    await sendEvent(api, 'fader-1', { type: 'fader', value })
+    await app.page.waitForTimeout(100)
+  }
+  await expect(app.button('Fader 1')).toHaveAttribute('aria-pressed', 'true')
+  await expect(app.page.getByText('2 selected')).toBeVisible()
+
+  await sendEvent(api, 'button-1', { type: 'button', down: true })
+  await sendEvent(api, 'button-1', { type: 'button', down: false })
+  await expect(app.button('Button 1')).toHaveAttribute('aria-pressed', 'false')
+  await expect(app.dialog).toHaveCount(0)
 })

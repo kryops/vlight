@@ -3,14 +3,18 @@ import {
   InputButtonActionsMapping,
   InputButtonColor,
   InputFaderMapping,
+  InputButtonTapSyncMapping,
   InputMapping,
   ProgrammableButtonMode,
+  TapSyncTarget,
+  TapSyncTargetType,
 } from '@vlight/types'
 import { ReactNode, useState } from 'react'
 
 import { CheckboxLabel } from '../../../ui/forms/checkbox'
 import { EntityReferenceSelect } from '../../../ui/forms/entity-reference-select'
 import { Label } from '../../../ui/forms/label'
+import { MultiToggleInput } from '../../../ui/forms/multi-toggle-input'
 import { Select, SelectEntry } from '../../../ui/forms/select'
 import {
   ToggleButtonGroup,
@@ -24,6 +28,9 @@ import { colorToCss } from '../../../ui/controls/colorpicker/util'
 import { okCancel } from '../../../ui/overlays/buttons'
 import { showDialogWithReturnValue } from '../../../ui/overlays/dialog'
 import { ActionsEditor } from '../entities/editors/actions/actions-editor'
+import { createAction } from '../entities/editors/actions/action-utils'
+
+import { tapSyncTargetTypeNames, useLiveEntityIds } from './input-mapping-utils'
 
 const sectionHeader = css`
   display: flex;
@@ -66,13 +73,22 @@ const modeEntries: SelectEntry<ProgrammableButtonMode | undefined>[] = [
   { value: 'toggle', label: 'Toggle: Press again to deactivate' },
 ]
 
-type ButtonMappingType = 'none' | InputButtonActionsMapping['type'] | 'button'
+type ButtonMappingType =
+  | 'none'
+  | Exclude<InputMapping, InputFaderMapping>['type']
 
 const buttonMappingTypeEntries: ToggleButtonGroupEntry<ButtonMappingType>[] = [
   { value: 'none', label: 'None' },
   { value: 'actions', label: 'Actions' },
   { value: 'button', label: 'Programmable button' },
+  { value: 'tap-sync', label: 'Tap sync' },
 ]
+
+const tapSyncTargetTypeEntries: SelectEntry<TapSyncTargetType>[] =
+  Object.entries(tapSyncTargetTypeNames).map(([value, label]) => ({
+    value: value as TapSyncTargetType,
+    label,
+  }))
 
 /**
  * Editor for the mapping of a button: actions or a programmable button.
@@ -97,8 +113,12 @@ export function ButtonMappingEditor({
       ...(mapping?.color && { color: mapping.color }),
     }
     if (type === 'none') onChange(undefined)
-    else if (type === 'actions') onChange({ type, down: [], up: [], ...common })
-    else onChange({ type, id: '', ...common })
+    else if (type === 'actions') {
+      // prepare an action to save a click
+      onChange({ type, down: [createAction('action')], up: [], ...common })
+    } else if (type === 'tap-sync') {
+      onChange({ type, target: { type: 'global-speed' }, ...common })
+    } else onChange({ type, id: '', ...common })
   }
 
   return (
@@ -133,6 +153,9 @@ export function ButtonMappingEditor({
           color={mapping.color}
           onChange={color => onChange({ ...mapping, color })}
         />
+      )}
+      {mapping?.type === 'tap-sync' && (
+        <TapSyncMappingEditor mapping={mapping} onChange={onChange} />
       )}
       {mapping?.type === 'actions' && (
         <ActionsMappingEditor mapping={mapping} onChange={onChange} />
@@ -206,6 +229,53 @@ function ButtonColorEditor({
         />
       )}
     </div>
+  )
+}
+
+function TapSyncMappingEditor({
+  mapping,
+  onChange,
+}: {
+  mapping: InputButtonTapSyncMapping
+  onChange: (mapping: InputButtonTapSyncMapping) => void
+}) {
+  const { target } = mapping
+  const liveEntities = useLiveEntityIds(target.type)
+
+  const changeTarget = (newTarget: TapSyncTarget) =>
+    onChange({ ...mapping, target: newTarget })
+
+  const changeTargetType = (type: TapSyncTargetType) => {
+    if (type === target.type) return
+    changeTarget(type === 'global-speed' ? { type } : { type, ids: [] })
+  }
+
+  return (
+    <>
+      <Label
+        label="Speed"
+        input={
+          <Select
+            entries={tapSyncTargetTypeEntries}
+            value={target.type}
+            onChange={changeTargetType}
+          />
+        }
+        description={
+          target.type === 'global-speed'
+            ? 'Tap repeatedly to set the speed.'
+            : 'Tap repeatedly to set the speed. Entities synced to the global speed set the global speed instead.'
+        }
+      />
+      {target.type !== 'global-speed' && (
+        <MultiToggleInput
+          value={target.ids}
+          entries={liveEntities.allIds}
+          onChange={ids => changeTarget({ ...target, ids })}
+          getDisplayValue={liveEntities.getDisplayValue}
+        />
+      )}
+    </>
   )
 }
 

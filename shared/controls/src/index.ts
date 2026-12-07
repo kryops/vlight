@@ -101,6 +101,7 @@ export {
   getLiveChaseFade,
   getLiveMovementSpeed,
   getLiveMemoryGradientSpeed,
+  registerTap,
 } from './speed'
 export {
   type InputControlKind,
