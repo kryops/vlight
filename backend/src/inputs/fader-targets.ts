@@ -173,7 +173,8 @@ const liveMovementScales: {
   scaleX: dmxScale,
   scaleY: dmxScale,
   rotation: { min: 0, max: 180, step: 1 },
-  rotationOffset: { min: 0, max: 90, step: 1 },
+  rotationOffset: { min: -90, max: 90, step: 1 },
+  spreadX: { min: -255, max: 255, step: 1 },
   offset: { min: 0, max: 0.5, step: 0.01 },
 }
 

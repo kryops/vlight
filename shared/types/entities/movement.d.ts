@@ -81,11 +81,21 @@ export interface LiveMovement extends GlobalSpeedSync {
   /**
    * The additional rotation between two consecutive members in degrees.
    *
-   * The UI offers 0-90.
+   * The UI offers -90 to 90.
    *
    * Defaults to 0.
    */
   rotationOffset?: number
+
+  /**
+   * The horizontal (pan) distance between the first and the last member in DMX values,
+   * centered around the {@link center}. Negative values reverse the direction.
+   *
+   * The UI offers -255 to 255.
+   *
+   * Defaults to 0.
+   */
+  spreadX?: number
 
   /**
    * The time (phase) offset between two consecutive members as fraction of a whole cycle.

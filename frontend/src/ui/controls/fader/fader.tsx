@@ -5,16 +5,31 @@ import {
   ensureBetween,
 } from '@vlight/utils'
 
+import { css } from '@linaria/core'
 import { useRef } from 'react'
 
 import { useDelayedState } from '../../../hooks/delayed-state'
 import { FaderHotkeys, useFaderHotkeys } from '../../../hooks/fader-hotkeys'
 
-import { FaderBase } from './fader-base'
-import { FaderButton } from './fader-button'
+import { iconShade } from '../../styles'
+
+import { FaderBase, trackMargin, trackWidth } from './fader-base'
+import { FaderButton, getFaderButtonCenter } from './fader-button'
 
 /** Fraction of the fader range changed per mouse wheel step. */
 const wheelFractionStep = 0.04
+
+const zeroMarkHeight = 2
+const zeroMarkOverhang = 4
+
+const zeroMark = css`
+  position: absolute;
+  left: ${trackMargin - zeroMarkOverhang}px;
+  width: ${trackWidth + 2 * zeroMarkOverhang}px;
+  height: ${zeroMarkHeight}px;
+  background: ${iconShade(1)};
+  z-index: 1;
+`
 
 export interface FaderProps {
   /** The current fader value. */
@@ -175,6 +190,10 @@ export const Fader = ({
 
   const hotkeysActive = useFaderHotkeys(hotkeys, onKeyboardMove, onKeyboardStop)
 
+  // Faders with negative and positive values mark the zero position
+  const zeroFraction =
+    min < 0 && max > 0 ? valueToFraction(0, min, max, quadraticScale) : null
+
   return (
     <FaderBase
       {...passThrough}
@@ -200,6 +219,14 @@ export const Fader = ({
           : undefined
       }
     >
+      {zeroFraction !== null && (
+        <div
+          className={zeroMark}
+          style={{
+            top: `${getFaderButtonCenter(zeroFraction) - zeroMarkHeight / 2}px`,
+          }}
+        />
+      )}
       <FaderButton
         fraction={valueToFraction(valueToUse, min, max, quadraticScale)}
         label={label}

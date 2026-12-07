@@ -65,6 +65,8 @@ export {
   isLiveMovementMemberInverted,
   getLiveMovementMemberPhase,
   getLiveMovementMemberRotation,
+  getLiveMovementMemberCenter,
+  getLiveMovementMemberPosition,
   getLiveMovementFixtures,
   getLiveMovementFixturePositions,
 } from './movements'

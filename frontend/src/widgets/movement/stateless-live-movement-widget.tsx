@@ -40,6 +40,7 @@ import {
   iconMovement,
   iconPositionPicker,
   iconRename,
+  iconRevert,
 } from '../../ui/icons'
 import { buttonCancel, buttonOk, yesNo } from '../../ui/overlays/buttons'
 import { useApiState } from '../../hooks/api'
@@ -184,6 +185,9 @@ export const StatelessLiveMovementWidget = ({
 
   const resetCenter = () => changeCenter(defaultLiveMovementCenter)
 
+  const resetRotationAndSpread = () =>
+    update({ rotation: 0, rotationOffset: 0, spreadX: 0 })
+
   const editMembers = async () => {
     const result = await showLiveMovementMembersDialog({
       title: `Members for ${title ?? 'movement'}`,
@@ -293,6 +297,7 @@ export const StatelessLiveMovementWidget = ({
             subLabel={`${state.rotation}°`}
           />
           <Fader
+            min={-90}
             max={90}
             step={1}
             value={state.rotationOffset ?? 0}
@@ -300,6 +305,15 @@ export const StatelessLiveMovementWidget = ({
             hotkeys={faderHotkeys[3]}
             label="Rot. Offset"
             subLabel={`${state.rotationOffset ?? 0}°`}
+          />
+          <Fader
+            min={-255}
+            max={255}
+            step={1}
+            value={state.spreadX ?? 0}
+            onChange={spreadX => update({ spreadX })}
+            label="Spread X"
+            subLabel={`${state.spreadX ?? 0}`}
           />
           <Fader
             max={50}
@@ -339,6 +353,12 @@ export const StatelessLiveMovementWidget = ({
             title={`Reset center to ${defaultLiveMovementCenter.pan} / ${defaultLiveMovementCenter.tilt}`}
             transparent
             onClick={resetCenter}
+          />
+          <Button
+            icon={iconRevert}
+            title="Reset rotation, rotation offset and spread to 0"
+            transparent
+            onClick={resetRotationAndSpread}
           />
           {!onChange && (
             <>

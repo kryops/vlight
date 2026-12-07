@@ -177,6 +177,7 @@ export interface LiveMovementFaderTarget {
     | 'scaleY'
     | 'rotation'
     | 'rotationOffset'
+    | 'spreadX'
     | 'offset'
     | 'speed'
 }

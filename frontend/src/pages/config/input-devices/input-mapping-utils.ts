@@ -70,6 +70,7 @@ export const faderTargetPropertyEntries: {
     { value: 'scaleY', label: 'Scale Y' },
     { value: 'rotation', label: 'Rotate' },
     { value: 'rotationOffset', label: 'Rotation Offset' },
+    { value: 'spreadX', label: 'Spread X' },
     { value: 'offset', label: 'Time Offset' },
     { value: 'speed', label: 'Speed' },
   ],

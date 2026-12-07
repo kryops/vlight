@@ -91,6 +91,8 @@ export function getLiveMovementPatternPoint(
  *
  * @param rotation - Rotation in degrees; defaults to the movement's rotation.
  *   Use {@link getLiveMovementMemberRotation} for the rotation of a specific member.
+ * @param center - Center of the pattern; defaults to the movement's center.
+ *   Use {@link getLiveMovementMemberCenter} for the center of a specific member.
  */
 export function getLiveMovementPosition(
   movement: Pick<
@@ -98,7 +100,8 @@ export function getLiveMovementPosition(
     'pattern' | 'center' | 'scaleX' | 'scaleY' | 'rotation'
   >,
   phase: number,
-  rotation = movement.rotation
+  rotation = movement.rotation,
+  center = movement.center
 ): LiveMovementPosition {
   const [rawX, rawY] = getLiveMovementPatternPoint(movement.pattern, phase)
   const x = (rawX * movement.scaleX) / 2
@@ -108,8 +111,8 @@ export function getLiveMovementPosition(
   const sin = Math.sin(angle)
 
   return {
-    pan: ensureBetween(movement.center.pan + x * cos - y * sin, 0, 255),
-    tilt: ensureBetween(movement.center.tilt + x * sin + y * cos, 0, 255),
+    pan: ensureBetween(center.pan + x * cos - y * sin, 0, 255),
+    tilt: ensureBetween(center.tilt + x * sin + y * cos, 0, 255),
   }
 }
 
@@ -165,6 +168,52 @@ export function getLiveMovementMemberRotation(
 }
 
 /**
+ * Returns the center (not limited to 0-255) of the member at the given (ordered) index,
+ * applying the movement's horizontal spread.
+ */
+export function getLiveMovementMemberCenter(
+  movement: Pick<LiveMovement, 'center' | 'spreadX'>,
+  index: number,
+  count: number
+): LiveMovementPosition {
+  const spreadX = movement.spreadX ?? 0
+  if (!spreadX || count < 2) return movement.center
+  return {
+    pan: movement.center.pan + (index / (count - 1) - 0.5) * spreadX,
+    tilt: movement.center.tilt,
+  }
+}
+
+/**
+ * Returns the position of the member at the given (ordered) index for the given phase (0-1),
+ * applying the movement's offset, inversion, rotation offset and spread.
+ *
+ * If `phase` is `null`, the member is positioned at its center.
+ *
+ * Coordinates are not rounded, but limited to 0-255.
+ */
+export function getLiveMovementMemberPosition(
+  movement: LiveMovement,
+  phase: number | null,
+  index: number,
+  count: number
+): LiveMovementPosition {
+  const center = getLiveMovementMemberCenter(movement, index, count)
+  if (phase === null) {
+    return {
+      pan: ensureBetween(center.pan, 0, 255),
+      tilt: ensureBetween(center.tilt, 0, 255),
+    }
+  }
+  return getLiveMovementPosition(
+    movement,
+    getLiveMovementMemberPhase(movement, phase, index, count),
+    getLiveMovementMemberRotation(movement, index),
+    center
+  )
+}
+
+/**
  * Returns the ordered member fixtures of the given movement that have
  * pan and tilt channels.
  */
@@ -189,7 +238,7 @@ export function getLiveMovementFixtures(
  * Computes the rounded positions of all members of the given movement
  * for the given phase (0-1).
  *
- * If `phase` is `null`, all members are positioned at the center.
+ * If `phase` is `null`, all members are positioned at their (spread) center.
  */
 export function getLiveMovementFixturePositions(
   movement: LiveMovement,
@@ -200,14 +249,12 @@ export function getLiveMovementFixturePositions(
   const positions: Dictionary<LiveMovementPosition> = {}
 
   fixtures.forEach((fixture, index) => {
-    const position =
-      phase === null
-        ? movement.center
-        : getLiveMovementPosition(
-            movement,
-            getLiveMovementMemberPhase(movement, phase, index, fixtures.length),
-            getLiveMovementMemberRotation(movement, index)
-          )
+    const position = getLiveMovementMemberPosition(
+      movement,
+      phase,
+      index,
+      fixtures.length
+    )
 
     positions[fixture.id] = {
       pan: Math.round(position.pan),

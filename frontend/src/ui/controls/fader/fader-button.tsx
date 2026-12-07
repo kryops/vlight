@@ -65,6 +65,18 @@ export interface FaderButtonProps {
 
 const defaultHeight = faderWidth * 1.25
 
+/** Returns the top offset (px) of a fader button at the given fraction. */
+function getFaderButtonOffset(fraction: number, height: number) {
+  const offset = Math.max(0, (faderHeight - trackHeight) / 2 - height / 2)
+  const offsetHeight = faderHeight - height - offset * 2
+  return Math.round(offset + offsetHeight - fraction * offsetHeight)
+}
+
+/** Returns the vertical center (px) of a default fader button at the given fraction. */
+export function getFaderButtonCenter(fraction: number): number {
+  return getFaderButtonOffset(fraction, defaultHeight) + defaultHeight / 2
+}
+
 /**
  * A fader button / knob.
  */
@@ -76,9 +88,7 @@ export const FaderButton = ({
   height = defaultHeight,
   className,
 }: FaderButtonProps) => {
-  const offset = Math.max(0, (faderHeight - trackHeight) / 2 - height / 2)
-  const offsetHeight = faderHeight - height - offset * 2
-  const y = Math.round(offset + offsetHeight - fraction * offsetHeight)
+  const y = getFaderButtonOffset(fraction, height)
 
   return (
     <div

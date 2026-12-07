@@ -1,7 +1,8 @@
 import { css } from '@linaria/core'
 import {
   getLiveMovementFixtures,
-  getLiveMovementMemberPhase,
+  getLiveMovementMemberCenter,
+  getLiveMovementMemberPosition,
   getLiveMovementMemberRotation,
   getLiveMovementPosition,
 } from '@vlight/controls'
@@ -86,26 +87,37 @@ export const LiveMovementPreview = ({
   const toPoint = ({ pan, tilt }: LiveMovementPosition) =>
     [pan, 255 - tilt] as const
 
-  const getPathPoints = (rotation: number) =>
-    Array.from({ length: pathResolution + 1 }, (_, index) =>
+  const getPathPoints = (index: number, count: number) => {
+    const rotation = getLiveMovementMemberRotation(displayedMovement, index)
+    const memberCenter = getLiveMovementMemberCenter(
+      displayedMovement,
+      index,
+      count
+    )
+    return Array.from({ length: pathResolution + 1 }, (_, step) =>
       toPoint(
         getLiveMovementPosition(
           displayedMovement,
-          index / pathResolution,
-          rotation
+          step / pathResolution,
+          rotation,
+          memberCenter
         )
       )
         .map(it => it.toFixed(1))
         .join(',')
     ).join(' ')
+  }
 
-  // With a rotation offset, each member moves along its own path.
+  // With a rotation offset or spread, each member moves along its own path.
   // The first member's path is drawn on top.
-  const pathRotations = movement.rotationOffset
-    ? Array.from({ length: Math.max(fixtures.length, 1) }, (_, index) =>
-        getLiveMovementMemberRotation(movement, index)
-      ).reverse()
-    : [movement.rotation]
+  const pathCount =
+    movement.rotationOffset || movement.spreadX
+      ? Math.max(fixtures.length, 1)
+      : 1
+  const pathIndices = Array.from(
+    { length: pathCount },
+    (_, index) => pathCount - 1 - index
+  )
 
   const [centerX, centerY] = toPoint(center)
 
@@ -116,12 +128,12 @@ export const LiveMovementPreview = ({
       height={size - 2 * borderWidth}
       viewBox={`${-viewBoxMargin} ${-viewBoxMargin} ${viewBoxSize} ${viewBoxSize}`}
     >
-      {pathRotations.map((rotation, index) => {
-        const isFirstMember = index === pathRotations.length - 1
+      {pathIndices.map(index => {
+        const isFirstMember = index === 0
         return (
           <polyline
             key={index}
-            points={getPathPoints(rotation)}
+            points={getPathPoints(index, pathCount)}
             fill="none"
             stroke={iconShade(isFirstMember ? 1 : 2)}
             strokeWidth={isFirstMember ? 3 : 2}
@@ -131,10 +143,11 @@ export const LiveMovementPreview = ({
       })}
       {fixtures.map((fixture, index) => {
         const [x, y] = toPoint(
-          getLiveMovementPosition(
+          getLiveMovementMemberPosition(
             displayedMovement,
-            getLiveMovementMemberPhase(movement, 0, index, fixtures.length),
-            getLiveMovementMemberRotation(movement, index)
+            0,
+            index,
+            fixtures.length
           )
         )
         return (

@@ -11,6 +11,7 @@ import { entityArrayToMap } from '@vlight/utils'
 
 import {
   getLiveMovementFixturePositions,
+  getLiveMovementMemberCenter,
   getLiveMovementMemberPhase,
   getLiveMovementMemberRotation,
   getLiveMovementPatternPoint,
@@ -185,6 +186,31 @@ describe('getLiveMovementMemberRotation', () => {
   })
 })
 
+describe('getLiveMovementMemberCenter', () => {
+  const center = { pan: 100, tilt: 50 }
+
+  it('spreads the members around the center', () => {
+    expect(
+      [0, 1, 2].map(
+        index =>
+          getLiveMovementMemberCenter({ center, spreadX: 100 }, index, 3).pan
+      )
+    ).toEqual([50, 100, 150])
+  })
+
+  it('reverses the direction for negative values', () => {
+    expect(
+      getLiveMovementMemberCenter({ center, spreadX: -100 }, 0, 3)
+    ).toEqual({ pan: 150, tilt: 50 })
+  })
+
+  it('does not spread a single member', () => {
+    expect(getLiveMovementMemberCenter({ center, spreadX: 100 }, 0, 1)).toBe(
+      center
+    )
+  })
+})
+
 describe('getLiveMovementFixturePositions', () => {
   it('ignores fixtures without pan/tilt', () => {
     expect(
@@ -233,6 +259,32 @@ describe('getLiveMovementFixturePositions', () => {
     ).toEqual({
       head2: { pan: 177, tilt: 127 },
       head1: { pan: 77, tilt: 127 },
+    })
+  })
+
+  it('applies the spread in order', () => {
+    expect(
+      getLiveMovementFixturePositions(
+        getMovement({ spreadX: 40, order: 'xcoord' }),
+        0,
+        { masterData, masterDataMaps }
+      )
+    ).toEqual({
+      head2: { pan: 157, tilt: 127 },
+      head1: { pan: 197, tilt: 127 },
+    })
+  })
+
+  it('positions members at their spread center without a phase', () => {
+    expect(
+      getLiveMovementFixturePositions(
+        getMovement({ spreadX: 300, rotationOffset: 45 }),
+        null,
+        { masterData, masterDataMaps }
+      )
+    ).toEqual({
+      head1: { pan: 0, tilt: 127 },
+      head2: { pan: 255, tilt: 127 },
     })
   })
 })

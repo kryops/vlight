@@ -610,6 +610,29 @@ test('movements can use the global speed', async ({ app }) => {
   await expect(speed.locator).toHaveAttribute('aria-valuetext', '60.00s')
 })
 
+test('movements allow negative offsets and reset rotation and spread', async ({
+  app,
+}) => {
+  const widget = app.widget('Head Circle')
+  const rotation = app.fader('Rotate', widget)
+  const rotationOffset = app.fader('Rot. Offset', widget)
+  const spread = app.fader('Spread X', widget)
+
+  await rotation.dragTo(1)
+  await rotationOffset.dragTo(0)
+  await spread.dragTo(0)
+  await rotation.expectValue(180)
+  await rotationOffset.expectValue(-90)
+  await spread.expectValue(-255)
+
+  await app
+    .button('Reset rotation, rotation offset and spread to 0', widget)
+    .click()
+  await rotation.expectValue(0)
+  await rotationOffset.expectValue(0)
+  await spread.expectValue(0)
+})
+
 test('creating and deleting a movement', async ({ app }) => {
   await app.button('Add movement').click()
   const editor = app.entityEditor()
