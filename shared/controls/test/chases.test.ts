@@ -12,6 +12,7 @@ import { entityArrayToMap } from '@vlight/utils'
 
 import {
   getLiveChaseActiveCount,
+  getLiveChaseActiveMemberCount,
   getLiveChaseFixtureStates,
   LiveChaseProgress,
 } from '../src'
@@ -117,6 +118,23 @@ describe('getLiveChaseActiveCount', () => {
   })
 })
 
+describe('getLiveChaseActiveMemberCount', () => {
+  it.each([
+    [4, 0.5, false, 2],
+    [4, 0.5, true, 2],
+    [4, 1, true, 4],
+    [5, 1, true, 5],
+    [6, 0.5, true, 4],
+  ])(
+    '%i members, light %d, mirror %s => %i',
+    (members, light, mirror, expected) => {
+      expect(getLiveChaseActiveMemberCount(members, light, mirror)).toBe(
+        expected
+      )
+    }
+  )
+})
+
 describe('getLiveChaseFixtureStates', () => {
   describe('ordered selection', () => {
     it('moves forward by one member, wrapping around', () => {
@@ -212,6 +230,260 @@ describe('getLiveChaseFixtureStates', () => {
       )
       expect(Object.keys(second.fixtureStates)).toEqual(['par1', 'par2'])
       expect(second.progress.step).toBe(0)
+    })
+  })
+
+  describe('fill edges', () => {
+    it('fills up the members and reduces them from the other end', () => {
+      expect(
+        activeMembers(getChase({ order: 'members', orderEdges: 'fill' }), 8)
+      ).toEqual([
+        'par1',
+        'par1,par2',
+        'par1,par2,par3',
+        'par1,par2,par3,par4',
+        'par2,par3,par4',
+        'par3,par4',
+        'par4',
+        'par1',
+      ])
+    })
+
+    it('enters and leaves at the ends for partial selections', () => {
+      expect(
+        activeMembers(
+          getChase({ order: 'members', orderEdges: 'fill', light: 0.5 }),
+          6
+        )
+      ).toEqual(['par1', 'par1,par2', 'par2,par3', 'par3,par4', 'par4', 'par1'])
+    })
+
+    it('moves by the whole selection without wrapping', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderEdges: 'fill',
+            orderAdvance: 'selection',
+            light: 0.5,
+          }),
+          3
+        )
+      ).toEqual(['par1,par2', 'par3,par4', 'par1,par2'])
+    })
+
+    it('fills backward', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderEdges: 'fill',
+            orderDirection: 'backward',
+            light: 0.5,
+          }),
+          3
+        )
+      ).toEqual(['par4', 'par4,par3', 'par3,par2'])
+    })
+
+    it('reduces from the same end in ping-pong mode', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderEdges: 'fill',
+            orderDirection: 'ping-pong',
+          }),
+          8
+        )
+      ).toEqual([
+        'par1',
+        'par1,par2',
+        'par1,par2,par3',
+        'par1,par2,par3,par4',
+        'par1,par2,par3',
+        'par1,par2',
+        'par1',
+        'par1,par2',
+      ])
+    })
+
+    it('bounces back when fully inside in ping-pong mode', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderEdges: 'fill',
+            orderDirection: 'ping-pong',
+            light: 0.5,
+          }),
+          8
+        )
+      ).toEqual([
+        'par1',
+        'par1,par2',
+        'par2,par3',
+        'par3,par4',
+        'par2,par3',
+        'par1,par2',
+        'par1',
+        'par1,par2',
+      ])
+    })
+  })
+
+  describe('fill-all edges', () => {
+    it('always fills up all members, ignoring the light amount', () => {
+      expect(
+        activeMembers(
+          getChase({ order: 'members', orderEdges: 'fill-all', light: 0.25 }),
+          8
+        )
+      ).toEqual([
+        'par1',
+        'par1,par2',
+        'par1,par2,par3',
+        'par1,par2,par3,par4',
+        'par2,par3,par4',
+        'par3,par4',
+        'par4',
+        'par1',
+      ])
+    })
+
+    it('uses the light amount as step size when advancing by selection', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderEdges: 'fill-all',
+            orderAdvance: 'selection',
+            light: 0.5,
+          }),
+          4
+        )
+      ).toEqual(['par1,par2', 'par1,par2,par3,par4', 'par3,par4', 'par1,par2'])
+    })
+
+    it('always reaches the full selection for uneven step sizes', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderEdges: 'fill-all',
+            orderAdvance: 'selection',
+            light: 0.75,
+          }),
+          4
+        )
+      ).toEqual([
+        'par1,par2,par3',
+        'par1,par2,par3,par4',
+        'par4',
+        'par1,par2,par3',
+      ])
+    })
+
+    it('fills up and reduces from the same end in ping-pong mode', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderEdges: 'fill-all',
+            orderDirection: 'ping-pong',
+            orderAdvance: 'selection',
+            light: 0.5,
+          }),
+          4
+        )
+      ).toEqual([
+        'par1,par2',
+        'par1,par2,par3,par4',
+        'par1,par2',
+        'par1,par2,par3,par4',
+      ])
+    })
+  })
+
+  describe('mirror', () => {
+    it('moves from the center to both ends', () => {
+      expect(
+        activeMembers(
+          getChase({ order: 'members', mirror: true, light: 0.5 }),
+          3
+        )
+      ).toEqual(['par2,par3', 'par1,par4', 'par2,par3'])
+    })
+
+    it('moves from both ends to the center backward', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderDirection: 'backward',
+            mirror: true,
+            light: 0.5,
+          }),
+          2
+        )
+      ).toEqual(['par1,par4', 'par2,par3'])
+    })
+
+    it('keeps the center member alone for an odd number of members', () => {
+      expect(
+        activeMembers(
+          getChase({
+            members: ['par1', 'par2', 'par3'],
+            order: 'members',
+            mirror: true,
+            light: 0.5,
+          }),
+          3
+        )
+      ).toEqual(['par2', 'par1,par3', 'par2'])
+    })
+
+    it('fills from the center in ping-pong mode', () => {
+      expect(
+        activeMembers(
+          getChase({
+            order: 'members',
+            orderDirection: 'ping-pong',
+            orderEdges: 'fill',
+            mirror: true,
+          }),
+          4
+        )
+      ).toEqual([
+        'par2,par3',
+        'par2,par3,par1,par4',
+        'par2,par3',
+        'par2,par3,par1,par4',
+      ])
+    })
+
+    it('selects random members symmetrically', () => {
+      for (const states of runSteps(
+        getChase({ mirror: true, light: 0.5 }),
+        20
+      )) {
+        expect(!!states.par1).toBe(!!states.par4)
+        expect(!!states.par2).toBe(!!states.par3)
+      }
+    })
+
+    it('mirrors sequential colors', () => {
+      expect(
+        memberColors(
+          getChase({
+            colors: [red, green],
+            colorSelection: 'sequential',
+            order: 'members',
+            mirror: true,
+          }),
+          2
+        )
+      ).toEqual(['grrg', 'rggr'])
     })
   })
 

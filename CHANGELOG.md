@@ -6,6 +6,7 @@
   - Behringer X-Touch Compact
   - Novation Launchpad Mini MK3
   - Novation Launchpad MK2
+- Live chases: Mirror mode (pairs of members from the center outwards) and fill edges (fill up, then reduce from the other end; ping-pong: same end; "fill all" ignores the light amount)
 
 ## November 2026
 

@@ -2,7 +2,7 @@ import { IdType, LiveChase, ValueOrRandom } from '@vlight/types'
 import { css } from '@linaria/core'
 import { useMemo } from 'react'
 import {
-  getLiveChaseActiveCount,
+  getLiveChaseActiveMemberCount,
   getLiveChaseFade,
   getLiveChaseFadeRatio,
   getLiveChaseSpeed,
@@ -118,7 +118,7 @@ export const StatelessLiveChaseWidget = ({
   )
   const lightSubLabel =
     typeof light === 'number'
-      ? `${getLiveChaseActiveCount(memberCount, light)}/${memberCount}`
+      ? `${getLiveChaseActiveMemberCount(memberCount, light, state.mirror)}/${memberCount}`
       : undefined
 
   const changeLight = (light: ValueOrRandom<number>) => update({ light })

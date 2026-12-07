@@ -5,6 +5,7 @@ import {
   LiveChaseOrder,
   LiveChaseOrderAdvance,
   LiveChaseOrderDirection,
+  LiveChaseOrderEdges,
 } from '@vlight/types'
 import { useState } from 'react'
 import { css } from '@linaria/core'
@@ -79,6 +80,37 @@ const advanceEntries: ToggleButtonGroupEntry<LiveChaseOrderAdvance>[] = [
   },
 ]
 
+const edgesEntries: ToggleButtonGroupEntry<LiveChaseOrderEdges>[] = [
+  {
+    value: 'wrap',
+    label: 'Wrap',
+    title:
+      'The selection wraps around to the other end (ping-pong: bounces back at both ends)',
+  },
+  {
+    value: 'fill',
+    label: 'Fill',
+    title:
+      'The members are filled up and reduced from the other end (ping-pong: from the same end)',
+  },
+  {
+    value: 'fill-all',
+    label: 'Fill all',
+    title:
+      'Like Fill, but always fills up all members regardless of the light amount (when advancing by selection, the light amount controls the step size)',
+  },
+]
+
+const mirrorEntries: ToggleButtonGroupEntry<boolean>[] = [
+  { value: false, label: 'Off' },
+  {
+    value: true,
+    label: 'Mirrored',
+    title:
+      'Splits the members in half and selects pairs of members at the same distance from the center (forward: from the center to both ends)',
+  },
+]
+
 const colorSelectionEntries: ToggleButtonGroupEntry<LiveChaseColorSelection>[] =
   [
     { value: 'random', label: 'Random' },
@@ -98,6 +130,7 @@ const colorSelectionEntries: ToggleButtonGroupEntry<LiveChaseColorSelection>[] =
 export function hasCustomLiveChaseMode(state: LiveChase): boolean {
   return (
     (state.order ?? 'random') !== 'random' ||
+    !!state.mirror ||
     (state.colorSelection ?? 'random') !== 'random'
   )
 }
@@ -109,13 +142,20 @@ export function getLiveChaseModeDescription(state: LiveChase): string {
   const selection =
     order === 'random'
       ? 'Random members'
-      : `Members ordered by ${orderLabel} (${state.orderDirection ?? 'forward'})`
+      : `Members ordered by ${orderLabel} (${[
+          state.orderDirection ?? 'forward',
+          state.orderEdges === 'fill' && 'fill',
+          state.orderEdges === 'fill-all' && 'fill all',
+        ]
+          .filter(Boolean)
+          .join(', ')})`
+  const mirror = state.mirror ? ', mirrored' : ''
   const colorMode =
     colorModeEntries.find(it => it.value === state.colorMode) ??
     colorModeEntries[0]
   const colorSelection = state.colorSelection ?? 'random'
 
-  return `Mode: ${selection}. ${colorMode.description} (${colorSelection} colors)`
+  return `Mode: ${selection}${mirror}. ${colorMode.description} (${colorSelection} colors)`
 }
 
 interface LiveChaseModeEditorProps {
@@ -158,6 +198,16 @@ const LiveChaseModeEditor = ({
           />
         }
       />
+      <Label
+        label="Mirror"
+        input={
+          <ToggleButtonGroup
+            value={!!state.mirror}
+            entries={mirrorEntries}
+            onChange={mirror => update({ mirror })}
+          />
+        }
+      />
       {order !== 'random' && (
         <>
           <Label
@@ -177,6 +227,16 @@ const LiveChaseModeEditor = ({
                 value={state.orderAdvance ?? 'member'}
                 entries={advanceEntries}
                 onChange={orderAdvance => update({ orderAdvance })}
+              />
+            }
+          />
+          <Label
+            label="Edges"
+            input={
+              <ToggleButtonGroup
+                value={state.orderEdges ?? 'wrap'}
+                entries={edgesEntries}
+                onChange={orderEdges => update({ orderEdges })}
               />
             }
           />

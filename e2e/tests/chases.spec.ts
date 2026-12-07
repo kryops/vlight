@@ -316,6 +316,77 @@ test('ordered selection moves through the members', async ({
   await universe.expectChannels({ 2: 255, 6: 0 })
 })
 
+test('fill edges fill up the members and reduce them from the other end', async ({
+  app,
+  universe,
+}) => {
+  const widget = app.widget(chase)
+  await openModeDialog(app, widget)
+  await app.button('X coord', app.dialog).click()
+  await app.button('Fill', app.dialog).click()
+  await app.button('Ok', app.dialog).click()
+  await expect(
+    app.button(/^Mode: Members ordered by X coord \(forward, fill\)/, widget)
+  ).toBeVisible()
+
+  await app.toggleWidget(chase)
+  await universe.expectChannels({ 2: 255, 6: 0 })
+  await app.button('Step', widget).click()
+  await universe.expectChannels({ 2: 255, 6: 255 })
+  await app.button('Step', widget).click()
+  await universe.expectChannels({ 2: 0, 6: 255 })
+  await app.button('Step', widget).click()
+  await universe.expectChannels({ 2: 255, 6: 0 })
+})
+
+test('fill all edges ignore the light amount', async ({ app, universe }) => {
+  const widget = app.widget(chase)
+  await app.fader('Light', widget).dragTo(0.5)
+  await openModeDialog(app, widget)
+  await app.button('X coord', app.dialog).click()
+  await app.button('Fill all', app.dialog).click()
+  await app.button('Ok', app.dialog).click()
+  await expect(
+    app.button(
+      /^Mode: Members ordered by X coord \(forward, fill all\)/,
+      widget
+    )
+  ).toBeVisible()
+
+  // fills up both pars although the light amount only selects one
+  await app.toggleWidget(chase)
+  await universe.expectChannels({ 2: 255, 6: 0 })
+  await app.button('Step', widget).click()
+  await universe.expectChannels({ 2: 255, 6: 255 })
+  await app.button('Step', widget).click()
+  await universe.expectChannels({ 2: 0, 6: 255 })
+})
+
+test('mirrored chases select pairs of members', async ({ app, universe }) => {
+  const widget = app.widget(chase)
+  await openModeDialog(app, widget)
+  await app.button('X coord', app.dialog).click()
+  await app.button('Mirrored', app.dialog).click()
+  await app.button('Ok', app.dialog).click()
+  await expect(
+    app.button(
+      /^Mode: Members ordered by X coord \(forward\), mirrored/,
+      widget
+    )
+  ).toBeVisible()
+
+  // both pars form one pair, so they are always selected together
+  await app.fader('Light', widget).dragTo(0.5)
+  await expect(app.fader('Light', widget).locator).toHaveAttribute(
+    'aria-valuetext',
+    '2/2'
+  )
+  await app.toggleWidget(chase)
+  await universe.expectChannels({ 2: 255, 6: 255 })
+  await app.button('Step', widget).click()
+  await universe.expectChannels({ 2: 255, 6: 255 })
+})
+
 test('single mode turns off other single-mode chases', async ({ app }) => {
   // new chases default to single mode, the seeded one does not
   await addChase(app, 'Other')

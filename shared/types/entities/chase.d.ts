@@ -54,6 +54,18 @@ export type LiveChaseOrderDirection = 'forward' | 'backward' | 'ping-pong'
 export type LiveChaseOrderAdvance = 'member' | 'selection'
 
 /**
+ * How the selection window of an ordered {@link LiveChase} behaves at the ends of the member list:
+ * - `wrap`: the window wraps around to the other end (`ping-pong`: it bounces back at both ends)
+ * - `fill`: the window enters and leaves at the ends, so the members are filled up and then
+ *   reduced from the other end (`ping-pong`: it bounces back when it is fully inside at the end,
+ *   so the members are filled up and reduced again from the same end)
+ * - `fill-all`: like `fill`, but always fills up all members before reducing them again,
+ *   regardless of the {@link LiveChase.light} value. When advancing by `selection`,
+ *   the light value controls how many members are added/removed with each step.
+ */
+export type LiveChaseOrderEdges = 'wrap' | 'fill' | 'fill-all'
+
+/**
  * Controls how colors are chosen for each step of a {@link LiveChase}:
  * - `random`: randomly
  * - `equal`: (only for the `random` color mode) the selected members are distributed
@@ -228,6 +240,21 @@ export interface LiveChase extends GlobalSpeedSync {
    * Defaults to `member`.
    */
   orderAdvance?: LiveChaseOrderAdvance
+
+  /**
+   * How the selection behaves at the ends of the member list for ordered chases.
+   *
+   * Defaults to `wrap`.
+   */
+  orderEdges?: LiveChaseOrderEdges
+
+  /**
+   * Splits the members in half and mirrors the chase, so that each step selects pairs of
+   * members at the same distance from the center.
+   * For ordered chases, `forward` moves from the center to both ends, `backward` from both ends
+   * to the center.
+   */
+  mirror?: boolean
 
   /**
    * Displays the chase's widget in compact mode,

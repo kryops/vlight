@@ -52,6 +52,7 @@ export { isOrderedByCoords, getOrderValue, orderFixtures } from './order'
 export {
   getLiveChaseFixtureStates,
   getLiveChaseActiveCount,
+  getLiveChaseActiveMemberCount,
   type LiveChaseProgress,
   type LiveChaseStepResult,
 } from './chases'

@@ -55,8 +55,11 @@ interface LiveChasePreparedState {
    */
   computedTime: number
 
-  /** The progress of the chase, to be carried over to the next step. */
-  progress: LiveChaseProgress
+  /**
+   * The progress of the chase, to be carried over to the next step.
+   * Reset when the selection changes substantially.
+   */
+  progress: LiveChaseProgress | undefined
 
   /** The members that are active in the current step. */
   activeMembers: string[]
@@ -71,6 +74,16 @@ const recomputeWhenOffKeys: (keyof LiveChase)[] = [
   'order',
   'orderDirection',
   'orderAdvance',
+  'orderEdges',
+  'mirror',
+]
+
+/** Changes to these properties restart the selection from the beginning. */
+const resetProgressKeys: (keyof LiveChase)[] = [
+  'order',
+  'orderDirection',
+  'orderEdges',
+  'mirror',
 ]
 
 const preparedStates: Map<IdType, LiveChasePreparedState> = new Map()
@@ -344,6 +357,14 @@ function handleLiveChaseApiMessage(message: ApiLiveChaseMessage): boolean {
   const universe = outgoingUniverses.get(id)!
 
   if (!existing || message.state.mixing !== undefined) applyMixing(id)
+
+  const preparedState = preparedStates.get(id)
+  if (
+    preparedState &&
+    resetProgressKeys.some(key => message.state?.[key] !== undefined)
+  ) {
+    preparedStates.set(id, { ...preparedState, progress: undefined })
+  }
 
   if (!liveChase.on) {
     const stop = () => {
