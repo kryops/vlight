@@ -36,6 +36,40 @@ test('color faders control the color channels', async ({ app, universe }) => {
   await universe.expectChannels({ 6: 0, 7: 0 })
 })
 
+test('faders only change their own channel, even with an outdated state', async ({
+  api,
+  app,
+  page,
+  universe,
+}) => {
+  // hold back state updates from the API worker to simulate concurrent changes
+  await page.addInitScript(() => {
+    // oxlint-disable-next-line typescript/unbound-method -- called with `this` below
+    const postMessage = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (message: any, ...args: any[]) {
+      if ((window as any).holdBackUpdates && message?.type === 'update') return
+      return postMessage.call(this, message, ...args)
+    }
+  })
+  await page.reload()
+
+  const widget = app.widget('2 Par 1')
+  await app.toggleWidget('2 Par 1')
+  await app.button('Color picker', widget).click()
+  await universe.expectChannels({ 2: 255, 3: 255, 4: 255, 5: 255 })
+
+  await page.evaluate(() => ((window as any).holdBackUpdates = true))
+  await api.send({
+    type: 'fixture',
+    id: 'par_1',
+    state: { channels: { r: 0 } },
+    merge: true,
+  })
+  await universe.expectChannels({ 3: 0 })
+  await app.fader('G', widget).dragTo(0)
+  await universe.expectChannels({ 2: 255, 3: 0, 4: 0, 5: 255 })
+})
+
 test('all on / all off', async ({ app, universe }) => {
   await app.button('ON').click()
   await universe.expectChannels({ 1: 255, 2: 255, 6: 255, 12: 255 })

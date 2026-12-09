@@ -1,5 +1,4 @@
 import { Fixture, FixtureState, FixtureType } from '@vlight/types'
-import { mergeFixtureStates } from '@vlight/controls'
 
 import { useMasterDataMaps, useApiStateEntry } from '../../hooks/api'
 import { setFixtureState } from '../../api'
@@ -41,7 +40,7 @@ export const FixtureWidget = ({
   const fixtureState = useApiStateEntry('fixtures', fixture.id)
 
   const onChange = (partialState: Partial<FixtureState>) =>
-    setFixtureState(fixture.id, mergeFixtureStates(fixtureState, partialState))
+    setFixtureState(fixture.id, partialState, true)
 
   const onSave = async () => {
     await addMemoryFromFixtureState({

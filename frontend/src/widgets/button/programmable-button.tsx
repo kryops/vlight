@@ -25,6 +25,23 @@ const buttonStyle = css`
   overflow: hidden;
   line-height: 1.2;
   user-select: none;
+  transition: transform 0.05s;
+
+  /* Pressing would otherwise look like the active state */
+  &:active {
+    transform: scale(0.94);
+  }
+`
+
+/**
+ * The default hover/press background equals the active one,
+ * and touch devices keep the hover state after a tap.
+ */
+const button_inactive = css`
+  &&:hover,
+  &&:active {
+    background: ${primaryShade(2)};
+  }
 `
 
 /** Distinguishes toggle buttons from flash buttons. */
@@ -125,6 +142,7 @@ export const ProgrammableButtonControl = ({
         buttonStyle,
         mode === 'toggle' && button_toggle,
         mode === 'toggle' && active && button_toggle_active,
+        !active && button_inactive,
         className
       )}
       onDown={onDown}

@@ -50,6 +50,33 @@ test('toggle buttons stay active until pressed again', async ({
   await expect(button).not.toHaveAttribute('aria-pressed', 'true')
 })
 
+test('pressing a toggle button does not look like it was toggled on', async ({
+  api,
+  app,
+  page,
+}) => {
+  await addButton(api, { id: 'toggle', label: 'Toggle', mode: 'toggle' })
+  const button = app.button('Toggle')
+  const background = () =>
+    button.evaluate(element => getComputedStyle(element).backgroundColor)
+  const inactiveBackground = await background()
+
+  await button.hover()
+  expect(await background()).toBe(inactiveBackground)
+
+  await press(app, 'Toggle')
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await release(app)
+  await page.mouse.move(0, 0)
+  await expect.poll(background).not.toBe(inactiveBackground)
+
+  // toggling off while still holding the button
+  await press(app, 'Toggle')
+  await expect(button).not.toHaveAttribute('aria-pressed', 'true')
+  expect(await background()).toBe(inactiveBackground)
+  await release(app)
+})
+
 test('changes are only reverted if not changed in the meantime', async ({
   api,
   app,

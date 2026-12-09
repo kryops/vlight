@@ -1,5 +1,5 @@
 import { FixtureGroup, FixtureState } from '@vlight/types'
-import { FixtureMappingPrefix, mergeFixtureStates } from '@vlight/controls'
+import { FixtureMappingPrefix } from '@vlight/controls'
 
 import { setFixtureGroupState } from '../../api'
 import { useApiStateEntry } from '../../hooks/api'
@@ -32,7 +32,7 @@ export const FixtureGroupWidget = ({
   const channelStates = useCommonChannelStates(group.fixtures)
 
   const onChange = (partialState: Partial<FixtureState>) =>
-    setFixtureGroupState(group.id, mergeFixtureStates(groupState, partialState))
+    setFixtureGroupState(group.id, partialState, true)
 
   const onSave = async () => {
     await addMemoryFromFixtureState({

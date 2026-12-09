@@ -72,8 +72,9 @@ const buttonBlock = css`
   margin: ${baseline()} 0;
 `
 
+/** Negative vertical margin so that the icon does not increase the line height. */
 const iconStyle = css`
-  margin-right: ${baseline()};
+  margin: ${baseline(-1.5)} ${baseline()} ${baseline(-1.5)} 0;
 `
 
 export interface ButtonProps<T> {
