@@ -217,7 +217,7 @@ export function GlobalSpeedActionEditor({
   )
 }
 
-const globalControlEntries: SelectEntry<GlobalControl>[] = [
+export const globalControlEntries: SelectEntry<GlobalControl>[] = [
   { value: 'all-off', label: 'All off' },
   { value: 'stop-all', label: 'Stop all' },
   { value: 'pause', label: 'Pause' },
@@ -248,7 +248,7 @@ export function GlobalControlActionEditor({
   )
 }
 
-const sequenceControlEntries: SelectEntry<SequenceControl>[] = [
+export const sequenceControlEntries: SelectEntry<SequenceControl>[] = [
   { value: 'start', label: 'Start / resume' },
   { value: 'pause', label: 'Pause' },
   { value: 'toggle', label: 'Toggle start / pause' },
@@ -299,7 +299,7 @@ export function SequenceActionEditor({
   )
 }
 
-const buttonDownEntries: SelectEntry<boolean>[] = [
+export const buttonDownEntries: SelectEntry<boolean>[] = [
   { value: true, label: 'Press' },
   { value: false, label: 'Release' },
 ]

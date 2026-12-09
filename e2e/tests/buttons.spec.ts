@@ -191,3 +191,29 @@ test('recording an active toggle button records releasing it', async ({
   await universe.expectChannels({ 20: 0 })
   await expect(button).not.toHaveAttribute('aria-pressed', 'true')
 })
+
+test('existing actions are collapsed until expanded', async ({ app }) => {
+  await app.button('Edit button').click()
+  const editor = app.entityEditor()
+  const actionTypes = app.dialog.getByRole('combobox', { name: 'Action type' })
+  const summary = app.dialog.getByRole('button', {
+    name: 'Memories: Red Pars · on',
+  })
+  await expect(summary).toBeVisible()
+  await expect(actionTypes).toHaveCount(0)
+
+  await summary.click()
+  await expect(summary).toBeHidden()
+  await expect(actionTypes).toHaveCount(1)
+  await expect(actionTypes.locator('option:checked')).toHaveText('Memories')
+
+  // added actions are expanded
+  await app.button('Add action', app.dialog).first().click()
+  await expect(actionTypes).toHaveCount(2)
+  await editor.cancel()
+
+  await app.button('Edit button').click()
+  await app.button('Expand action', app.dialog).click()
+  await expect(actionTypes).toHaveCount(1)
+  await editor.cancel()
+})

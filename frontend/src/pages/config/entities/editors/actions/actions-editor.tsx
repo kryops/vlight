@@ -1,8 +1,9 @@
-import { css } from '@linaria/core'
-import { useMemo } from 'react'
+import { css, cx } from '@linaria/core'
+import { useMemo, useState } from 'react'
 import { Action, ActionType, NamedActionsAction } from '@vlight/types'
 import { assertNever } from '@vlight/utils'
 
+import { useApiState, useMasterDataAndMaps } from '../../../../../hooks/api'
 import { Button } from '../../../../../ui/buttons/button'
 import { CheckboxLabel } from '../../../../../ui/forms/checkbox'
 import { Select, SelectEntry } from '../../../../../ui/forms/select'
@@ -17,13 +18,15 @@ import {
   iconDelete,
   iconInlineAction,
   iconDown,
+  iconExpand,
   iconRevert,
   iconUp,
 } from '../../../../../ui/icons'
 import { Icon } from '../../../../../ui/icons/icon'
 import { baseline, primaryShade } from '../../../../../ui/styles'
 
-import { actionTypeNames, createAction } from './action-utils'
+import { describeAction } from './action-summary'
+import { actionTypeNames, createAction, isEmptyAction } from './action-utils'
 import {
   FixtureActionEditor,
   FixtureGroupActionEditor,
@@ -56,6 +59,25 @@ const actionHeader = css`
   margin-bottom: ${baseline(2)};
 `
 
+const actionHeaderCollapsed = css`
+  margin-bottom: 0;
+`
+
+const summaryButton = css`
+  flex: 1 1 0;
+  min-width: ${baseline(40)};
+  padding: ${baseline()} 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+`
+
 const actionIndex = css`
   font-weight: bold;
 `
@@ -85,6 +107,38 @@ export const actionTypeEntries: SelectEntry<ActionType>[] = Object.entries(
 )
   .map(([value, label]) => ({ value: value as ActionType, label }))
   .sort((a, b) => a.label.localeCompare(b.label))
+
+/**
+ * Short description of a collapsed action, expanding it on click.
+ */
+function ActionSummary({
+  action,
+  onExpand,
+}: {
+  action: Action
+  onExpand: () => void
+}) {
+  const masterDataAndMaps = useMasterDataAndMaps()
+  const liveMemories = useApiState('liveMemories')
+  const liveChases = useApiState('liveChases')
+  const liveMovements = useApiState('liveMovements')
+  const summary = describeAction(action, masterDataAndMaps, {
+    liveMemories,
+    liveChases,
+    liveMovements,
+  })
+
+  return (
+    <button
+      type="button"
+      className={summaryButton}
+      title={summary}
+      onClick={onExpand}
+    >
+      {summary}
+    </button>
+  )
+}
 
 /** An action that can optionally be reverted. */
 type RevertableAction = Action & { revert?: boolean }
@@ -164,6 +218,9 @@ export interface ActionsEditorProps<T extends Action> {
 
 /**
  * Editor for a list of actions.
+ *
+ * Existing actions are collapsed initially, and display a short description
+ * that can be clicked to expand them. Added (or empty) actions are expanded.
  */
 export function ActionsEditor<T extends RevertableAction>({
   actions,
@@ -178,6 +235,33 @@ export function ActionsEditor<T extends RevertableAction>({
     () => [{ value: undefined, label: 'Move to...' }, ...(moveTargets ?? [])],
     [moveTargets]
   )
+
+  // Tracks the expanded actions by identity, so that the state is kept when
+  // moving or removing actions.
+  const [expanded, setExpanded] = useState(
+    () => new Set<Action>(actions.filter(isEmptyAction))
+  )
+  const [prevActions, setPrevActions] = useState(actions)
+  if (actions !== prevActions) {
+    // Changed actions are new objects: keep them expanded if the action
+    // they replaced at the same position was expanded
+    const sameLength = actions.length === prevActions.length
+    setPrevActions(actions)
+    setExpanded(
+      new Set(
+        actions.filter(
+          (action, index) =>
+            expanded.has(action) ||
+            (sameLength &&
+              !prevActions.includes(action) &&
+              expanded.has(prevActions[index]))
+        )
+      )
+    )
+  }
+
+  const expand = (action: Action) =>
+    setExpanded(current => new Set(current).add(action))
 
   const changeAction = (index: number, action: T) =>
     onChange(actions.map((it, i) => (i === index ? action : it)))
@@ -199,7 +283,11 @@ export function ActionsEditor<T extends RevertableAction>({
     onChange(newActions)
   }
 
-  const addAction = () => onChange([...actions, createAction('action') as T])
+  const addAction = () => {
+    const newAction = createAction('action') as T
+    expand(newAction)
+    onChange([...actions, newAction])
+  }
 
   const convertAction = async (index: number) => {
     const action = actions[index]
@@ -225,18 +313,36 @@ export function ActionsEditor<T extends RevertableAction>({
       {actions.map((action, index) => {
         const toggleRevert = () =>
           changeAction(index, { ...action, revert: !action.revert })
+        const isExpanded = expanded.has(action)
 
         return (
           <div key={index} className={actionContainer}>
-            <div className={actionHeader}>
+            <div
+              className={cx(actionHeader, !isExpanded && actionHeaderCollapsed)}
+            >
+              {!isExpanded && (
+                <Button
+                  icon={iconExpand}
+                  title="Expand action"
+                  transparent
+                  onClick={() => expand(action)}
+                />
+              )}
               <span className={actionIndex}>{index + 1}.</span>
-              <Select
-                aria-label="Action type"
-                entries={actionTypeEntries}
-                value={action.type}
-                onChange={type => changeType(index, type)}
-                className={typeSelect}
-              />
+              {isExpanded ? (
+                <Select
+                  aria-label="Action type"
+                  entries={actionTypeEntries}
+                  value={action.type}
+                  onChange={type => changeType(index, type)}
+                  className={typeSelect}
+                />
+              ) : (
+                <ActionSummary
+                  action={action}
+                  onExpand={() => expand(action)}
+                />
+              )}
               {revertable && (
                 <CheckboxLabel
                   className={revertToggle}
@@ -247,7 +353,7 @@ export function ActionsEditor<T extends RevertableAction>({
                   <Icon icon={iconRevert} inline shade={1} /> {revertLabel}
                 </CheckboxLabel>
               )}
-              <div className={spacer} />
+              {isExpanded && <div className={spacer} />}
               {moveTargets && moveTargets.length > 0 && onMoveTo && (
                 <Select
                   aria-label="Move to"
@@ -298,11 +404,13 @@ export function ActionsEditor<T extends RevertableAction>({
                 onClick={() => removeAction(index)}
               />
             </div>
-            <ActionContent
-              action={action}
-              // the editors keep additional properties like `revert`
-              onChange={newAction => changeAction(index, newAction as T)}
-            />
+            {isExpanded && (
+              <ActionContent
+                action={action}
+                // the editors keep additional properties like `revert`
+                onChange={newAction => changeAction(index, newAction as T)}
+              />
+            )}
           </div>
         )
       })}

@@ -129,3 +129,23 @@ export function formatStateChangeValue(value: unknown): string {
         )
   return result.length > 60 ? `${result.slice(0, 57)}...` : result
 }
+
+/**
+ * Whether the action does not contain anything yet, e.g. right after creating it.
+ */
+export function isEmptyAction(action: Action): boolean {
+  switch (action.type) {
+    case 'channels':
+      return Object.keys(action.channels ?? {}).length === 0
+    case 'dmx-master':
+      return action.value === undefined
+    case 'global-speed':
+      return action.speed === undefined
+    case 'global':
+      return false
+    case 'fixture':
+      return !action.members?.length
+    default:
+      return !action.ids?.length
+  }
+}
