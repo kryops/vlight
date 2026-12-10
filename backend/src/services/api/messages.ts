@@ -9,7 +9,10 @@ import { memoryStates, liveMemories } from '../../controls/memories'
 import { liveChases } from '../../controls/chases/live-chases'
 import { liveMovements } from '../../controls/movements/live-movements'
 import { getGlobalSpeed, isPaused } from '../../controls/global'
-import { buttonStates } from '../../controls/buttons/state'
+import {
+  buttonMatchingStates,
+  buttonStates,
+} from '../../controls/buttons/state'
 import { sequenceStates } from '../../controls/sequences/state'
 import { inputDeviceStatuses } from '../../inputs/state'
 import { masterData, rawMasterData } from '../masterdata'
@@ -38,6 +41,7 @@ export function getFullState(): ApiStateMessage {
     paused: isPaused(),
     globalSpeed: getGlobalSpeed(),
     buttons: mapToDictionary(buttonStates),
+    matchingButtons: mapToDictionary(buttonMatchingStates),
     sequences: mapToDictionary(sequenceStates),
     inputDevices: mapToDictionary(inputDeviceStatuses),
   })

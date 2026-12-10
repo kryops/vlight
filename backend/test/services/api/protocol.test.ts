@@ -94,6 +94,7 @@ describe('api/protocol', () => {
         paused: false,
         globalSpeed: 0.5,
         buttons: {},
+        matchingButtons: { a: true },
         sequences: {},
         inputDevices: { '1': { connected: true } },
       })
@@ -115,6 +116,7 @@ describe('api/protocol', () => {
       paused: false,
       globalSpeed: 0.5,
       buttons: {},
+      matchingButtons: { a: true },
       sequences: {},
       inputDevices: { '1': { connected: true } },
     })

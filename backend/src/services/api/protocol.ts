@@ -41,6 +41,7 @@ export function getApiStateMessage({
   paused,
   globalSpeed,
   buttons,
+  matchingButtons,
   sequences,
   inputDevices,
 }: {
@@ -60,6 +61,7 @@ export function getApiStateMessage({
   paused: boolean
   globalSpeed: number
   buttons: Dictionary<boolean>
+  matchingButtons: Dictionary<boolean>
   sequences: Dictionary<SequenceState>
   inputDevices: Dictionary<InputDeviceStatus>
 }): ApiStateMessage {
@@ -81,6 +83,7 @@ export function getApiStateMessage({
     paused,
     globalSpeed,
     buttons,
+    matchingButtons,
     sequences,
     inputDevices,
   }

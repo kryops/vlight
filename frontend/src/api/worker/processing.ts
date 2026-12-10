@@ -170,6 +170,14 @@ function processApiMessage(message: ApiOutMessage, state: Partial<ApiState>) {
       state.buttons = { ...state.buttons, [message.id]: message.active }
       break
 
+    case 'button-matching':
+      // kept as `false` so the partial update to the main thread contains them
+      state.matchingButtons = {
+        ...state.matchingButtons,
+        [message.id]: message.matching,
+      }
+      break
+
     // `null` (= stopped) is kept here and passed on, so the main thread
     // can remove the entry when applying the partial update
     case 'sequence-state':

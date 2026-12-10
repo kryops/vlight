@@ -11,3 +11,11 @@ import { IdType } from '@vlight/types'
  * by the action adapters without circular imports.
  */
 export const buttonStates = new Map<IdType, boolean>()
+
+/**
+ * Buttons for which the current state matches the state their down actions would set,
+ * regardless of whether they are active.
+ *
+ * Non-matching buttons may be missing.
+ */
+export const buttonMatchingStates = new Map<IdType, boolean>()

@@ -8,6 +8,7 @@
   - Novation Launchpad MK2
 - Movements: Spread X (fan members out horizontally), negative rotation offsets, button to reset rotation/offset/spread; faders with negative values show a zero mark
 - Live chases: Mirror mode (pairs of members from the center outwards) and fill edges (fill up, then reduce from the other end; ping-pong: same end; "fill all" ignores the light amount)
+- Programmable buttons and input device button mappings indicate when the current state already matches their actions (bar on the button, half brightness on Launchpads)
 - Action editors (buttons, sequences, input mappings): existing actions are collapsed to a short summary, click to expand
 - Fixed: Moving multiple faders of the same fixture/group at the same time could lose updates
 - Fixed: Pressing programmable buttons via touch made them look toggled on

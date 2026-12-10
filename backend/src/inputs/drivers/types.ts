@@ -12,6 +12,14 @@ export type InputControlFeedback =
       /** Whether the button is active (pressed, or toggled on). */
       active: boolean
 
+      /**
+       * Whether the current state matches the state the button would set,
+       * while it is not active.
+       *
+       * Defaults to `false`.
+       */
+      matching?: boolean
+
       /** Whether the button is mapped to anything. */
       mapped: boolean
 

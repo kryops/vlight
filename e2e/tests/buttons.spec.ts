@@ -217,3 +217,38 @@ test('existing actions are collapsed until expanded', async ({ app }) => {
   await expect(actionTypes).toHaveCount(1)
   await editor.cancel()
 })
+
+test('buttons indicate when the state matches their actions', async ({
+  api,
+  app,
+}) => {
+  await addButton(api, {
+    id: 'toggle',
+    label: 'Toggle',
+    mode: 'toggle',
+    down: [
+      { type: 'channels', channels: { 20: 100 }, revert: true },
+      // cannot be checked, ignored
+      { type: 'global', control: 'toggle-pause', revert: true },
+    ],
+  })
+  const button = app.button('Toggle')
+  const indicator = button.locator('[data-matching]')
+  await expect(indicator).toHaveCount(0)
+
+  // set through other means
+  await api.send({ type: 'channels', channels: { 20: 100 } })
+  await expect(indicator).toHaveCount(1)
+  await expect(button).not.toHaveAttribute('aria-pressed', 'true')
+
+  // the active state takes precedence
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await expect(indicator).toHaveCount(0)
+  await button.click()
+  await expect(button).not.toHaveAttribute('aria-pressed', 'true')
+  await expect(indicator).toHaveCount(1)
+
+  await api.send({ type: 'channels', channels: { 20: 50 } })
+  await expect(indicator).toHaveCount(0)
+})

@@ -98,7 +98,7 @@ function isPlainObject(value: unknown): value is Record<string, any> {
  * Nested objects are only traversed if the existing value is an object as well,
  * so e.g. replacing a number with an object is recorded as a single change.
  */
-function getChangePaths(
+export function getChangePaths(
   state: Record<string, any>,
   existing: Record<string, any> | undefined,
   prefix: ObjectPath = []
@@ -199,6 +199,20 @@ function applyToEntities<T extends object>(
 }
 
 /**
+ * Returns the state of an action to apply to live entities:
+ * In non-partial mode, the keys that are never changed (e.g. the name) are omitted.
+ */
+export function getLiveEntityStateToApply<T extends object>(
+  state: Partial<T>,
+  partial: boolean
+): Partial<T> {
+  if (partial) return state
+  return Object.fromEntries(
+    Object.entries(state).filter(([key]) => !liveEntityKeysToKeep.includes(key))
+  ) as Partial<T>
+}
+
+/**
  * Applies the given state to live entities.
  *
  * Live entities are always merged, so their names are kept in non-partial mode.
@@ -209,13 +223,7 @@ function applyToLiveEntities<T extends object>(
   state: Partial<T>,
   options: ApplyStateChangeOptions
 ): StateChange[] {
-  const stateToApply = options.partial
-    ? state
-    : (Object.fromEntries(
-        Object.entries(state).filter(
-          ([key]) => !liveEntityKeysToKeep.includes(key)
-        )
-      ) as Partial<T>)
+  const stateToApply = getLiveEntityStateToApply(state, options.partial)
   return applyToEntities(adapter, ids, stateToApply, {
     ...options,
     merge: true,

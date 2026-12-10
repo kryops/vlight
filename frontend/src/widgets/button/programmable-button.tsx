@@ -11,6 +11,7 @@ import { baseline, primaryShade } from '../../ui/styles'
 import { cx } from '../../util/styles'
 
 const buttonStyle = css`
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -52,6 +53,21 @@ const button_toggle = css`
 /** The active background has the same color as the regular border. */
 const button_toggle_active = css`
   border-color: ${primaryShade(0)};
+`
+
+/**
+ * Displayed while the current state matches the state the button would set,
+ * but the button is not active.
+ */
+const matchingIndicator = css`
+  position: absolute;
+  bottom: ${baseline(1.5)};
+  left: 30%;
+  right: 30%;
+  height: ${baseline(0.75)};
+  border-radius: ${baseline(0.75)};
+  background: ${primaryShade(0)};
+  pointer-events: none;
 `
 
 const labelStyle = css`
@@ -109,6 +125,7 @@ export const ProgrammableButtonControl = ({
 }: ProgrammableButtonControlProps) => {
   const { id, label, icon, hotkey, mode = 'flash' } = button
   const active = useApiStateEntry('buttons', id) ?? false
+  const matching = useApiStateEntry('matchingButtons', id) ?? false
 
   // active if the surrounding widget is selected, or if no widget is selected at all
   const widgetHotkeysActive = useContext(HotkeyContext)
@@ -164,6 +181,9 @@ export const ProgrammableButtonControl = ({
         </span>
       )}
       {!icon && !label && <span>{id}</span>}
+      {matching && !active && (
+        <span className={matchingIndicator} data-matching aria-hidden />
+      )}
     </Button>
   )
 }

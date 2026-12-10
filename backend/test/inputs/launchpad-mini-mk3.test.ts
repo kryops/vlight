@@ -146,4 +146,25 @@ describe('inputs/drivers/launchpad-mini-mk3', () => {
       [...header, 0x03, 0x03, 89, 0, 0, 19, 0xf7],
     ])
   })
+
+  it('displays matching buttons at medium brightness', () => {
+    sent = []
+    session.setFeedback('pad-11', {
+      type: 'button',
+      active: false,
+      matching: true,
+      mapped: true,
+      color: { r: 255, g: 128, b: 0 },
+    })
+    session.setFeedback('pad-11', {
+      type: 'button',
+      active: false,
+      matching: true,
+      mapped: true,
+    })
+    expect(sent).toEqual([
+      [...header, 0x03, 0x03, 11, 57, 29, 0, 0xf7],
+      [0x90, 11, 2],
+    ])
+  })
 })

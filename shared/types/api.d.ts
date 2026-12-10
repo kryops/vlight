@@ -387,6 +387,16 @@ export interface ApiButtonStateMessage {
 }
 
 /**
+ * Notifies about a change of whether the current state matches the state
+ * the down actions of a programmable button would set.
+ */
+export interface ApiButtonMatchingMessage {
+  type: 'button-matching'
+  id: IdType
+  matching: boolean
+}
+
+/**
  * Notifies about a changed state of a sequence.
  *
  * Sent when the sequence is started/paused/stopped, when a step is reached,
@@ -465,6 +475,15 @@ export interface ApiStateMessage {
   buttons: Dictionary<boolean>
 
   /**
+   * Dictionary of whether the current state matches the state
+   * the down actions of all programmable buttons would set
+   * (see {@link ApiButtonMatchingMessage}), regardless of whether they are active.
+   *
+   * Non-matching buttons may be missing.
+   */
+  matchingButtons: Dictionary<boolean>
+
+  /**
    * Dictionary of the runtime state of all started (running or paused) sequences.
    *
    * Not persisted, as the changes to revert cannot be restored after a restart.
@@ -523,6 +542,7 @@ export type ApiOutMessage =
   | ApiPauseMessage
   | ApiGlobalSpeedMessage
   | ApiButtonStateMessage
+  | ApiButtonMatchingMessage
   | ApiSequenceStateMessage
   | ApiInputDeviceStateMessage
   | ApiProjectSettingsMessage

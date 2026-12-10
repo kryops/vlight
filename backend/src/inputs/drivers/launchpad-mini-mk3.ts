@@ -42,6 +42,8 @@ const rgbLightingType = 0x03
 const paletteOff = 0
 /** Dim white, for mapped buttons without color. */
 const paletteDimWhite = 1
+/** Medium white, for matching buttons without color. */
+const paletteMediumWhite = 2
 /** Full white, for active buttons without color. */
 const paletteWhite = 3
 
@@ -142,9 +144,19 @@ export const launchpadMiniMk3Driver: InputDriver = {
 
         if (!feedback.mapped) setPaletteColor(n, paletteOff)
         else if (feedback.color) {
-          setRgbColor(n, getButtonColor(feedback.color, feedback.active))
+          setRgbColor(
+            n,
+            getButtonColor(feedback.color, feedback.active, feedback.matching)
+          )
         } else {
-          setPaletteColor(n, feedback.active ? paletteWhite : paletteDimWhite)
+          setPaletteColor(
+            n,
+            feedback.active
+              ? paletteWhite
+              : feedback.matching
+                ? paletteMediumWhite
+                : paletteDimWhite
+          )
         }
       },
 

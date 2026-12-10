@@ -142,4 +142,25 @@ describe('inputs/drivers/launchpad-mk2', () => {
       [...header, 0x0b, 111, 0, 0, 9, 0xf7],
     ])
   })
+
+  it('displays matching buttons at medium brightness', () => {
+    sent = []
+    session.setFeedback('pad-11', {
+      type: 'button',
+      active: false,
+      matching: true,
+      mapped: true,
+      color: { r: 255, g: 128, b: 0 },
+    })
+    session.setFeedback('pad-11', {
+      type: 'button',
+      active: false,
+      matching: true,
+      mapped: true,
+    })
+    expect(sent).toEqual([
+      [...header, 0x0b, 11, 28, 14, 0, 0xf7],
+      [0x90, 11, 2],
+    ])
+  })
 })

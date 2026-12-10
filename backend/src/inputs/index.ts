@@ -14,7 +14,8 @@ import { registerApiMessageHandler } from '../services/api/registry'
 import { broadcastToSockets } from '../services/http/websocket'
 import { masterData } from '../services/masterdata'
 import { controlRegistry } from '../controls/registry'
-import { buttonStates } from '../controls/buttons/state'
+import { buttonMatchingStates, buttonStates } from '../controls/buttons/state'
+import { actionsMatch } from '../controls/actions/matching'
 import { createButtonHandler } from '../controls/buttons/handler'
 import { howLong } from '../util/time'
 
@@ -305,22 +306,28 @@ function getButtonFeedback(
   mapping: InputMapping | undefined
 ): InputControlFeedback {
   switch (mapping?.type) {
-    case 'actions':
+    case 'actions': {
+      const active = inlineButtonHandler.isActive(
+        getInlineButtonId(deviceId, controlId)
+      )
       return {
         type: 'button',
-        active: inlineButtonHandler.isActive(
-          getInlineButtonId(deviceId, controlId)
-        ),
+        active,
+        matching: !active && actionsMatch(mapping.down),
         mapped: true,
         ...(mapping.color && { color: mapping.color }),
       }
-    case 'button':
+    }
+    case 'button': {
+      const active = !!buttonStates.get(mapping.id)
       return {
         type: 'button',
-        active: !!buttonStates.get(mapping.id),
+        active,
+        matching: !active && !!buttonMatchingStates.get(mapping.id),
         mapped: true,
         ...(mapping.color && { color: mapping.color }),
       }
+    }
     case 'tap-sync':
       return {
         type: 'button',
