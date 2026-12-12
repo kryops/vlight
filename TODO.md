@@ -2,8 +2,6 @@
 
 ## Roadmap
 
-- Fixture Selection
-  - Select by mapping (e.g. all color fixtures)
 - Memories
   - In a row: repeat n times
   - Alternating: alternate after n fixtures

@@ -15,6 +15,8 @@ import { baseline, primaryShade } from '../styles'
 import { SortableList } from '../containers/sortable-list'
 import { cx } from '../../util/styles'
 
+import { getChannelMappingLabel } from './fixture-channel-mapping-list'
+
 const container = css`
   margin-top: ${baseline()};
   min-height: min(${baseline(84)}, 80vh);
@@ -107,6 +109,8 @@ export const SortableFixtureMapping = ({
     } else if (entry.startsWith(FixtureMappingPrefix.Type)) {
       const id = entry.slice(FixtureMappingPrefix.Type.length)
       name = `[Type]: ${masterDataMaps.fixtureTypes.get(id)?.name ?? id}`
+    } else if (entry.startsWith(FixtureMappingPrefix.Mapping)) {
+      name = `[Channels]: ${getChannelMappingLabel(entry)}`
     } else if (segmentMember) {
       const fixture = masterDataMaps.fixtures.get(segmentMember.fixtureId)
       name = `${fixture?.name ?? segmentMember.fixtureId} [Segment ${

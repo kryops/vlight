@@ -42,6 +42,41 @@ test('adding a group from the page', async ({ app }) => {
   await expect(app.widget('Dimmers')).toBeVisible()
 })
 
+test('adding a group by channel preset', async ({ app, universe }) => {
+  await app.button('Add fixture group').click()
+  const editor = app.entityEditor()
+  await editor.fill('Name', 'Colors')
+  await editor.selectMembers('Channels', 'Color (R + G + B) [4]')
+  await editor.save()
+
+  await app.toggleWidget('Colors')
+  // pars, moving head and bar have R+G+B; the dimmer has not
+  await universe.expectChannels({ 2: 255, 6: 255, 12: 255, 40: 255, 1: 0 })
+})
+
+test('adding a group by channel combination', async ({ app, universe }) => {
+  await app.button('Add fixture group').click()
+  const editor = app.entityEditor()
+  await editor.fill('Name', 'Pan Reds')
+  await editor.toggle('Channels')
+  await editor.select('Channel combination', 'PAN')
+  await editor.select('Channel combination', '+ R')
+  await expect(
+    editor.dialog.getByLabel('Channel combination', { exact: true })
+  ).toContainText('R + PAN – 2 fixtures')
+  await editor.toggle('Add channel combination')
+  await expect(
+    editor.dialog.getByRole('button', { name: 'R + PAN [2]', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true')
+  await editor.toggle('Selection')
+  await expect(editor.dialog).toContainText('[Channels]: R + PAN')
+  await editor.save()
+
+  await app.toggleWidget('Pan Reds')
+  // moving head and mover, but not the pars
+  await universe.expectChannels({ 12: 255, 2: 0 })
+})
+
 test('search filters groups by name', async ({ app }) => {
   await app.search('pa')
   await expect(app.widget('Pars')).toBeVisible()

@@ -15,6 +15,7 @@ import { Button } from '../buttons/button'
 import { flexAuto, verticalFlexContainer, flexContainer } from '../css/flex'
 import {
   iconList,
+  iconChannels,
   iconFixtureType,
   iconGroup,
   iconLight,
@@ -25,6 +26,7 @@ import { baseline, iconShade } from '../styles'
 import { useDelayedState } from '../../hooks/delayed-state'
 
 import { SortableFixtureMapping } from './sortable-fixture-mapping'
+import { FixtureChannelMappingList } from './fixture-channel-mapping-list'
 
 const container = verticalFlexContainer
 
@@ -63,7 +65,8 @@ const listEntry = css`
 interface FixtureListCategory {
   icon: string
   label: string
-  entity: EntityName
+  /** Not set for categories that do not list entities. */
+  entity?: EntityName
   useRawMasterData?: boolean
   prefix: FixtureMappingPrefix | ''
 }
@@ -99,11 +102,18 @@ const groupCategory: FixtureListCategory = {
   prefix: FixtureMappingPrefix.Group,
 }
 
+const channelMappingCategory: FixtureListCategory = {
+  icon: iconChannels,
+  label: 'Channels',
+  prefix: FixtureMappingPrefix.Mapping,
+}
+
 const categories: FixtureListCategory[] = [
   fixtureCategory,
   allFixturesCategory,
   fixtureTypeCategory,
   groupCategory,
+  channelMappingCategory,
 ]
 
 function getCountByCategory(
@@ -199,7 +209,7 @@ export const FixtureListInput = ({
 
   const base = activeCategory?.useRawMasterData ? rawMasterData : masterData
 
-  const allEntities = activeCategory
+  const allEntities = activeCategory?.entity
     ? (base[activeCategory.entity] as Array<
         FixtureType | Fixture | FixtureGroup
       >)
@@ -225,9 +235,9 @@ export const FixtureListInput = ({
 
   const countByCategory = getCountByCategory(valueToDisplay)
 
-  const hasRequiredChannels = (entity: ListEntityType) => {
-    if (!requiredChannels?.length || !activeCategory) return true
-    return mapFixtureList([activeCategory.prefix + entity.id], {
+  const hasRequiredChannels = (entry: string) => {
+    if (!requiredChannels?.length) return true
+    return mapFixtureList([entry], {
       masterData,
       masterDataMaps,
     }).some(fixtureId => {
@@ -241,7 +251,10 @@ export const FixtureListInput = ({
 
   const entities = allEntities.filter(entity => {
     const fixtureCount = fixtureCountByEntity.get(entity) ?? 0
-    return fixtureCount >= 1 && hasRequiredChannels(entity)
+    return (
+      fixtureCount >= 1 &&
+      hasRequiredChannels((activeCategory?.prefix ?? '') + entity.id)
+    )
   })
 
   const allMappedFixtures = new Set(
@@ -353,7 +366,20 @@ export const FixtureListInput = ({
           segments={segments}
         />
       )}
-      {activeCategory && (
+      {activeCategory === channelMappingCategory && (
+        <FixtureChannelMappingList
+          value={valueToDisplay}
+          isEntrySelected={isEntrySelected}
+          onEntryClick={onEntryClick}
+          isEntryAllowed={hasRequiredChannels}
+          listClassName={cx(
+            scrollContainer,
+            compact && scrollContainer_compact
+          )}
+          entryClassName={listEntry}
+        />
+      )}
+      {activeCategory?.entity && (
         <div
           className={cx(scrollContainer, compact && scrollContainer_compact)}
         >

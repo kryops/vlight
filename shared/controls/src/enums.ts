@@ -98,6 +98,12 @@ export enum FixtureMappingPrefix {
   Group = 'group:',
 
   /**
+   * Groups fixtures together whose type contains all of the given channels,
+   * separated by `+`, e.g. `mapping:r+g+b`.
+   */
+  Mapping = 'mapping:',
+
+  /**
    * Splits the fixtures of the following mapping into their segments.
    *
    * Can be combined with the other prefixes, e.g. `segments:group:foo`.

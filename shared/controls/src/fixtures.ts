@@ -68,12 +68,54 @@ export function getMasterDependentChannels(
   return result
 }
 
+/** Separates the channels in `mapping:` fixture mapping strings. */
+export const mappingChannelSeparator = '+'
+
+const channelTypeOrder: string[] = Object.values(ChannelType)
+
+/**
+ * Returns the given channels in a stable order:
+ * well-known channel types first, then all others alphabetically.
+ */
+export function sortChannels(channels: string[]): string[] {
+  const rank = (channel: string) => {
+    const index = channelTypeOrder.indexOf(channel)
+    return index === -1 ? channelTypeOrder.length : index
+  }
+  return channels
+    .filter(isUnique)
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+}
+
+/**
+ * Returns the canonical `mapping:` fixture mapping string for the given channels.
+ */
+export function getChannelMappingEntry(channels: string[]): string {
+  return (
+    FixtureMappingPrefix.Mapping +
+    sortChannels(channels).join(mappingChannelSeparator)
+  )
+}
+
+/**
+ * Returns the channels of a `mapping:` fixture mapping string,
+ * or `undefined` if it is in another format.
+ */
+export function parseChannelMappingEntry(entry: string): string[] | undefined {
+  if (!entry.startsWith(FixtureMappingPrefix.Mapping)) return undefined
+  return entry
+    .slice(FixtureMappingPrefix.Mapping.length)
+    .split(mappingChannelSeparator)
+    .filter(Boolean)
+}
+
 /**
  * Maps the following to a list of plain unique fixture IDs:
  * - fixture IDs
  * - `all:foobar` -> maps all fixtures from this original ID
  * - `type:foobar` -> maps all fixtures of type `foobar`
  * - `group:foobar` -> maps all fixtures of group `foobar`
+ * - `mapping:r+g+b` -> maps all fixtures whose type contains all of the given channels
  *
  * Segments are mapped to their fixtures:
  * - `segments:<any of the above>` -> the prefix is ignored
@@ -112,6 +154,17 @@ export function mapFixtureList(
           return []
         }
         return group.fixtures
+      }
+      // `mapping:r+g+b`
+      const channels = parseChannelMappingEntry(fixture)
+      if (channels) {
+        if (!channels.length) return []
+        return masterData.fixtures
+          .filter(f => {
+            const mapping = masterDataMaps.fixtureTypes.get(f.type)?.mapping
+            return channels.every(channel => mapping?.includes(channel))
+          })
+          .map(f => f.id)
       }
       // `all:foobar`
       if (fixture.startsWith(FixtureMappingPrefix.All)) {

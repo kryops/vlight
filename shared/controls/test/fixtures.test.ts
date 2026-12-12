@@ -8,7 +8,11 @@ import {
 } from '@vlight/types'
 import { entityArrayToMap } from '@vlight/utils'
 
-import { mapFixtureList } from '../src'
+import {
+  getChannelMappingEntry,
+  mapFixtureList,
+  parseChannelMappingEntry,
+} from '../src'
 import {
   cleanFixtureState,
   getMasterDependentChannels,
@@ -45,12 +49,34 @@ const masterDataMaps: MasterDataMaps = {
   inputDevices: new Map(),
 }
 
+describe('channel mapping entries', () => {
+  it('creates canonical entries', () => {
+    expect(getChannelMappingEntry(['str', 'b', 'r', 'g', 'b', 'a'])).toBe(
+      'mapping:r+g+b+a+str'
+    )
+  })
+
+  it('parses entries', () => {
+    expect(parseChannelMappingEntry('mapping:r+g+str')).toEqual([
+      'r',
+      'g',
+      'str',
+    ])
+    expect(parseChannelMappingEntry('mapping:')).toEqual([])
+    expect(parseChannelMappingEntry('type:foo')).toBeUndefined()
+  })
+})
+
 describe('mapFixtureList', () => {
   it.each<[string, string[], string[]]>([
     ['just returns fixtures', ['foo1'], ['foo1']],
     ['maps counted fixtures', ['all:bar'], ['bar1', 'bar2']],
     ['maps fixtures by type', ['type:foo'], ['foo1', 'foo2']],
     ['maps fixtures by group', ['group:group1'], ['baz1']],
+    ['maps fixtures by channel', ['mapping:r'], ['bar1', 'bar2', 'baz1']],
+    ['maps fixtures by all channels', ['mapping:r+g+b'], ['bar1', 'bar2']],
+    ['skips mapping for non-existent channels', ['mapping:r+uv'], []],
+    ['skips mapping for empty channel list', ['mapping:'], []],
     ['maps each fixture only once', ['foo1', 'foo1'], ['foo1']],
     [
       'all of the above',

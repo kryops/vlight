@@ -8,6 +8,10 @@ export {
   getCommonFixtureState,
   getCommonFixtureMapping,
   cleanFixtureState,
+  mappingChannelSeparator,
+  sortChannels,
+  getChannelMappingEntry,
+  parseChannelMappingEntry,
 } from './fixtures'
 export {
   getChannelStateName,

@@ -11,6 +11,7 @@ import {
   mdiLoading,
   mdiMenu,
   mdiTuneVertical,
+  mdiTune,
   mdiGroup,
   mdiPaletteOutline,
   mdiFileAccount,
@@ -140,6 +141,7 @@ export const iconControl = mdiGauge
 export const iconMap = mdiMap
 export const iconUniverse = mdiStarFourPoints
 export const iconFader = mdiTuneVertical
+export const iconChannels = mdiTune
 export const iconFixtureType = mdiShape
 export const iconLight = mdiLightbulbOnOutline
 export const iconLights = mdiLightbulbGroupOutline
