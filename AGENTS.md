@@ -14,4 +14,6 @@ If styles don't recompute correctly after changes, touch the file again; the Lin
 Format code via `yarn format` (`vp fmt`), NOT Prettier.
 
 Also check the frontend build output for React compiler warnings; the lint rules around this are still incomplete.
+
+E2E tests run against the built frontend, so build first after changes.
  

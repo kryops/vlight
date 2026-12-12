@@ -250,3 +250,87 @@ test.describe('channel states', () => {
     await expectGoboState(app, '30 Mover', 'Open')
   })
 })
+
+const qlcFixturesMap = `<?xml version="1.0" encoding="UTF-8"?>
+<FixturesMap xmlns="http://www.qlcplus.org/FixturesMap">
+  <M n="Acme">
+    <F n="Acme-Spot-100" m="Spot 100"/>
+    <F n="Acme-Wash-200" m="Wash 200"/>
+  </M>
+</FixturesMap>`
+
+const qlcSpotDefinition = `<?xml version="1.0" encoding="UTF-8"?>
+<FixtureDefinition xmlns="http://www.qlcplus.org/FixtureDefinition">
+  <Manufacturer>Acme</Manufacturer>
+  <Model>Spot 100</Model>
+  <Type>Moving Head</Type>
+  <Channel Name="Pan" Preset="PositionPan"/>
+  <Channel Name="Tilt" Preset="PositionTilt"/>
+  <Channel Name="Dimmer" Preset="IntensityMasterDimmer"/>
+  <Channel Name="Gobo">
+    <Group Byte="0">Gobo</Group>
+    <Capability Min="0" Max="9">Open</Capability>
+    <Capability Min="10" Max="19">Star</Capability>
+    <Capability Min="20" Max="255">Gobo shake with increasing speed</Capability>
+  </Channel>
+  <Channel Name="Lime" Preset="IntensityLime"/>
+  <Mode Name="Basic">
+    <Channel Number="0">Pan</Channel>
+    <Channel Number="1">Tilt</Channel>
+    <Channel Number="2">Dimmer</Channel>
+  </Mode>
+  <Mode Name="Extended">
+    <Channel Number="0">Pan</Channel>
+    <Channel Number="1">Tilt</Channel>
+    <Channel Number="2">Dimmer</Channel>
+    <Channel Number="3">Gobo</Channel>
+    <Channel Number="4">Lime</Channel>
+  </Mode>
+</FixtureDefinition>`
+
+test.describe('fixture type import', () => {
+  test('imports a fixture mode from the QLC+ library', async ({ app }) => {
+    await app.page.route(
+      'https://raw.githubusercontent.com/mcallegari/qlcplus/**',
+      route => {
+        const url = route.request().url()
+        if (url.endsWith('/FixturesMap.xml')) {
+          return route.fulfill({ body: qlcFixturesMap })
+        }
+        if (url.endsWith('/Acme/Acme-Spot-100.qxf')) {
+          return route.fulfill({ body: qlcSpotDefinition })
+        }
+        return route.fulfill({ status: 404 })
+      }
+    )
+
+    await app.openEntityConfig('Fixture Types')
+    await app.page
+      .getByRole('button', { name: 'Import from library', exact: true })
+      .click()
+    await app.dialog.getByLabel('Search fixtures').fill('acme spot')
+    const match = app.dialog.getByRole('listitem', { name: 'Acme Spot 100' })
+    await expect(
+      app.dialog.getByRole('listitem', { name: 'Acme Wash 200' })
+    ).toHaveCount(0)
+    await expect(match.getByRole('button', { name: '3ch' })).toBeVisible()
+    await match.getByRole('button', { name: '5ch' }).click()
+
+    const editor = app.entityEditor()
+    await expect(app.dialog.getByLabel('Name', { exact: true })).toHaveValue(
+      'Acme Spot 100 5ch'
+    )
+    await expect(app.dialog.getByLabel('Mapping', { exact: true })).toHaveValue(
+      'pan,tilt,m,gobo,l'
+    )
+    await expect(app.dialog.getByLabel('States for channel gobo')).toHaveValue(
+      '0 Open\n10 Star\n20 Gobo shake'
+    )
+    await expect(
+      app.dialog.getByRole('checkbox', { name: 'Custom' })
+    ).toBeChecked()
+    await editor.save()
+
+    await expect(app.entityEntry('Acme Spot 100 5ch')).toBeVisible()
+  })
+})

@@ -1,21 +1,28 @@
 import { useParams } from 'react-router'
 import { useState } from 'react'
+import { css } from '@linaria/core'
 import { EntityName, EntityType } from '@vlight/types'
 
 import { BackArrow } from '../../../ui/components/back-arrow'
 import { useRawMasterData } from '../../../hooks/api'
 import { Icon } from '../../../ui/icons/icon'
-import { iconAdd } from '../../../ui/icons'
+import { iconAdd, iconImport } from '../../../ui/icons'
 import { BackLink } from '../../../ui/components/back-link'
 import { Header } from '../../../ui/containers/header'
 import { useSearch } from '../../../hooks/search'
 import { SearchToggle } from '../../../ui/components/search-toggle'
 import { NoSearchResults } from '../../../ui/components/no-search-results'
 import { getEntityName } from '../../../util/entities'
+import { baseline } from '../../../ui/styles'
 
 import { entityUiMapping } from './entity-ui-mapping'
 import { EntityList } from './entity-list'
 import { openEntityEditor } from './editors'
+import { openFixtureTypeImport } from './fixture-type-import/fixture-type-import-dialog'
+
+const importIcon = css`
+  margin-right: ${baseline(3)};
+`
 
 /**
  * Page to edit raw (non pre-processed) master data entities of a certain type
@@ -54,6 +61,17 @@ const EntitiesPage = () => {
         rightContent={
           <>
             <SearchToggle {...search} />
+            {type === 'fixtureTypes' && (
+              <Icon
+                title="Import from library"
+                icon={iconImport}
+                size={8}
+                hoverable
+                inline
+                onClick={() => void openFixtureTypeImport()}
+                className={importIcon}
+              />
+            )}
             <Icon
               title="Add"
               icon={iconAdd}

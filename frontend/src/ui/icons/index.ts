@@ -1,6 +1,7 @@
 // oxlint-disable-next-line no-restricted-imports
 import {
   mdiClose,
+  mdiCloudDownloadOutline,
   mdiRecordCircleOutline,
   mdiContentSave,
   mdiPencil,
@@ -170,3 +171,4 @@ export const iconSave = mdiContentSave
 export const iconEdit = mdiPencil
 export const iconApply = mdiPlayCircleOutline
 export const iconSearch = mdiMagnify
+export const iconImport = mdiCloudDownloadOutline
