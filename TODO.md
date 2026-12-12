@@ -6,21 +6,8 @@
   - In a row: repeat n times
   - Alternating: alternate after n fixtures
 - Chases
-  - Persist as entities, not state?
-  - Flash step frequency on tap to sync button
+  - Flash step frequency on tap to sync button - not sure any more, maybe on input device buttons only?
 - Dynamic Pages
   - Multi-control widgets
 - New Controls
-  - Non-live chases
-- Inputs
-  - Custom keybindings
-
-## Tech
-
-- Pub/Sub
-  - Controls / based on widgets
-- React Router scroll restoration
-- Backend restructuring
-  - easier masterData extension / new entity process?
-- Simplify / remove frontend API worker?
-- Node.js worker threads
+  - Non-live chases (or maybe different compact views for live chases are good enough, like play/stop - open full view in dialog where the expand button now is)
