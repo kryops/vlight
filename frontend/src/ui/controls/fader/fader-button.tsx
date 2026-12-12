@@ -30,12 +30,10 @@ const subLabelStyle = css`
   bottom: ${baseline()};
   left: 0;
   right: 0;
-  padding: 0 2px;
   text-align: center;
   font-size: 0.65rem;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 `
 
 export interface FaderButtonProps {
