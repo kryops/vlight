@@ -83,6 +83,13 @@ export interface MemoryWidgetConfig {
 export interface LiveMemoryWidgetConfig {
   type: 'live-memory'
   id: string | string[]
+  /**
+   * Displays a single compact list of all entities
+   * instead of one widget per entity.
+   */
+  combined?: boolean
+  /** Display title of the combined widget. */
+  title?: string
 }
 
 /**
@@ -91,6 +98,13 @@ export interface LiveMemoryWidgetConfig {
 export interface LiveChaseWidgetConfig {
   type: 'live-chase'
   id: string | string[]
+  /**
+   * Displays a single compact list of all entities
+   * instead of one widget per entity.
+   */
+  combined?: boolean
+  /** Display title of the combined widget. */
+  title?: string
 }
 
 /**
@@ -99,6 +113,13 @@ export interface LiveChaseWidgetConfig {
 export interface LiveMovementWidgetConfig {
   type: 'live-movement'
   id: string | string[]
+  /**
+   * Displays a single compact list of all entities
+   * instead of one widget per entity.
+   */
+  combined?: boolean
+  /** Display title of the combined widget. */
+  title?: string
 }
 
 /**

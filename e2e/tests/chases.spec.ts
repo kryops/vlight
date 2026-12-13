@@ -563,14 +563,46 @@ test('color drafts are applied later', async ({ app, universe }) => {
   await universe.expectChannels({ 3: 0, 5: 255, 7: 0, 9: 255 })
 })
 
-test('compact view', async ({ app }) => {
+test('compact view', async ({ app, universe }) => {
   const widget = app.widget(chase)
-  await app.button('Compact view: Speed burst button only', widget).click()
+  await app.button('Compact view', widget).click()
   await expect(app.fader('Speed', widget).locator).toBeHidden()
   await expect(app.button('Speed burst', widget)).toBeVisible()
 
-  await app.button('Full view', widget).click()
+  await app.button('Start', widget).click()
+  await universe.expectChannels({ 2: 255, 6: 255 })
+
+  // the full view opens in a dialog, where the compact view can be turned off
+  await app.button('Open full view', widget).click()
+  const dialogWidget = app.dialog.getByRole('region', {
+    name: chase,
+    exact: true,
+  })
+  await expect(app.fader('Speed', dialogWidget).locator).toBeVisible()
+
+  await app.button('Compact view', dialogWidget).click()
+  await app.page.keyboard.press('Escape')
+  await expect(app.dialog).toBeHidden()
   await expect(app.fader('Speed', widget).locator).toBeVisible()
+})
+
+test('movements in compact view', async ({ app, universe }) => {
+  const widget = app.widget('Head Circle')
+  await app.button('Compact view', widget).click()
+  await expect(app.fader('Speed', widget).locator).toBeHidden()
+  await expect(app.button('Return to center', widget)).toBeVisible()
+
+  await app.button('Start', widget).click()
+  const first = await universe.value(10)
+  await universe.expectChannel(10, value => value !== first, 'pan changes')
+
+  await app.button('Open full view', widget).click()
+  await expect(app.fader('Speed', app.dialog).locator).toBeVisible()
+
+  // deleting closes the dialog
+  await app.button('Delete', app.dialog).click()
+  await app.confirm()
+  await expect(widget).toBeHidden()
 })
 
 test('movements move the moving head', async ({ app, universe }) => {

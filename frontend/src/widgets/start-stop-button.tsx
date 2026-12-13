@@ -5,6 +5,25 @@ import { activeButton } from '../ui/css/widget-controls'
 import { iconPause, iconStart, iconStop } from '../ui/icons'
 import { errorShade, successShade, warnShade } from '../ui/styles'
 
+/** State of a control that can be started/stopped independently from being turned on. */
+export interface StartStopState {
+  on: boolean
+  stopped?: boolean
+}
+
+/**
+ * Returns the state change to toggle between started and stopped.
+ * Starting a control also turns it on.
+ */
+export function getStartStopToggleChange(
+  state: StartStopState
+): StartStopState {
+  return { stopped: !state.stopped, on: state.on || !!state.stopped }
+}
+
+/** State change to start a control and turn it on. */
+export const startChange: StartStopState = { stopped: false, on: true }
+
 export interface StartStopButtonProps {
   /** Whether the control is started (independent from it being turned on). */
   started: boolean

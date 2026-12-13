@@ -4,7 +4,6 @@ import { liveChaseMaxSpeed, liveChaseMinSpeed } from '@vlight/controls'
 import { setGlobalSpeed, setLiveChaseState, setLiveChaseStep } from '../../api'
 import {
   iconDoubleSpeed,
-  iconFullView,
   iconHalfSpeed,
   iconSpeedBurst,
   iconStep,
@@ -13,7 +12,11 @@ import {
 import { Button } from '../../ui/buttons/button'
 import { useTapSync } from '../../hooks/speed'
 import { widgetTitleControls } from '../../ui/css/widget-controls'
-import { StartStopButton } from '../start-stop-button'
+import {
+  getStartStopToggleChange,
+  startChange,
+  StartStopButton,
+} from '../start-stop-button'
 import {
   getMultipliedSpeedChange,
   SyncedSpeedChange,
@@ -28,6 +31,9 @@ export interface LiveChaseWidgetTopControlsProps {
 
   /** See `onChange` of the `StatelessLiveChaseWidget`. */
   onChange?: (newState: Partial<LiveChase>) => void
+
+  /** If set, only displays the speed burst button. */
+  compact?: boolean
 }
 
 /**
@@ -37,6 +43,7 @@ export const LiveChaseWidgetTopControls = ({
   id,
   state,
   onChange,
+  compact,
 }: LiveChaseWidgetTopControlsProps) => {
   const update =
     onChange ??
@@ -71,39 +78,30 @@ export const LiveChaseWidgetTopControls = ({
   const halfSpeed = () =>
     updateSpeed(getMultipliedSpeedChange(state.speed, state, 2, speedRange))
 
-  const toggleStartStop = () =>
-    update({
-      stopped: !state.stopped,
-      on: state.on || !!state.stopped,
-    })
+  const toggleStartStop = () => update(getStartStopToggleChange(state))
 
-  const start = () => update({ stopped: false, on: true })
+  const start = () => update(startChange)
 
-  if (state.compact && !onChange) {
-    return (
-      <div className={widgetTitleControls}>
-        <Button
-          icon={iconFullView}
-          title="Full view"
-          transparent
-          onClick={() => update({ compact: false })}
-        />
-      </div>
-    )
+  const speedBurstButton = (
+    <Button
+      icon={iconSpeedBurst}
+      title="Speed burst"
+      transparent
+      onDown={startSpeedBurst}
+      onUp={stopSpeedBurst}
+      hotkey="x"
+    />
+  )
+
+  if (compact) {
+    return <div className={widgetTitleControls}>{speedBurstButton}</div>
   }
 
   return (
     <div className={widgetTitleControls}>
       {!onChange && (
         <>
-          <Button
-            icon={iconSpeedBurst}
-            title="Speed burst"
-            transparent
-            onDown={startSpeedBurst}
-            onUp={stopSpeedBurst}
-            hotkey="x"
-          />
+          {speedBurstButton}
           <Button
             icon={iconStep}
             title="Step"

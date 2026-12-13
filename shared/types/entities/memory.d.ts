@@ -179,4 +179,9 @@ export interface LiveMemory extends MemoryScene, GlobalSpeedSync {
    * (i.e. applies the same state to all members)
    */
   gradientIgnoreFixtureOffset?: boolean
+
+  /**
+   * Displays the widget in compact mode (on/off, start/stop and opening the full view in a dialog).
+   */
+  compact?: boolean
 }

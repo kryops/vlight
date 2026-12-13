@@ -10,7 +10,11 @@ import {
 
 import { deleteLiveMemory, setLiveMemoryState } from '../../api'
 import { MemorySceneEditor } from '../../pages/config/entities/editors/memory-scene-editor'
-import { Widget, WidgetPassthrough } from '../../ui/containers/widget'
+import {
+  narrowWidgetTitleWidth,
+  Widget,
+  WidgetPassthrough,
+} from '../../ui/containers/widget'
 import { faderHotkeys } from '../../hooks/fader-hotkeys'
 import { Fader } from '../../ui/controls/fader/fader'
 import { flexWrap } from '../../ui/css/flex'
@@ -35,6 +39,12 @@ import { FixtureListEditor } from '../../ui/forms/fixture-list-input'
 import { CheckboxLabel } from '../../ui/forms/checkbox'
 import { widgetTitleControls } from '../../ui/css/widget-controls'
 import { StartStopButton } from '../start-stop-button'
+import {
+  CompactLiveControls,
+  CompactViewButton,
+  showLiveWidgetDialog,
+} from '../compact/compact-live-controls'
+import { getLiveMemoryTitle } from '../../util/entities'
 import {
   getGlobalSpeedSyncToggleChange,
   SyncedSpeedChange,
@@ -110,6 +120,18 @@ export async function editLiveMemory(
   return name !== undefined ? { name, members } : null
 }
 
+/** Shows the full widget of a live memory in a dialog. */
+export function showLiveMemoryDialog(id: IdType): void {
+  showLiveWidgetDialog('liveMemories', id, state => (
+    <StatelessLiveMemoryWidget
+      id={id}
+      state={state}
+      title={getLiveMemoryTitle(id, state)}
+      inDialog
+    />
+  ))
+}
+
 export interface StatelessLiveMemoryWidgetProps extends WidgetPassthrough {
   id: IdType
   state: LiveMemory
@@ -121,8 +143,12 @@ export interface StatelessLiveMemoryWidgetProps extends WidgetPassthrough {
    *
    * Controls that cannot be expressed as state changes (e.g. delete) are hidden,
    * and the edit button only edits the members.
+   * The compact view is ignored.
    */
   onChange?: (newState: Partial<LiveMemory>) => void
+
+  /** Set when displayed in a dialog: Always displays the full view. */
+  inDialog?: boolean
 }
 
 /**
@@ -133,6 +159,7 @@ export const StatelessLiveMemoryWidget = ({
   state,
   title,
   onChange,
+  inDialog,
   ...passThrough
 }: StatelessLiveMemoryWidgetProps) => {
   const update =
@@ -149,6 +176,7 @@ export const StatelessLiveMemoryWidget = ({
     override,
     globalSpeed: syncedToGlobalSpeed,
     globalSpeedFactor,
+    compact: compactState,
     ...rawScene
   } = state
   const sync = { globalSpeed: syncedToGlobalSpeed, globalSpeedFactor }
@@ -157,6 +185,8 @@ export const StatelessLiveMemoryWidget = ({
   const scenes = useMemo(() => [scene], [scene])
 
   const hasGradient = scene.states.some(state => Array.isArray(state))
+
+  const compact = !!compactState && !onChange && !inDialog
 
   const changeScene = (newState: MemoryScene) => update(newState)
 
@@ -184,6 +214,19 @@ export const StatelessLiveMemoryWidget = ({
     })
 
   const startMovement = () => update({ gradientMovement: true, on: true })
+
+  const startStop = hasGradient
+    ? {
+        started: !!gradientMovement,
+        on: state.on,
+        onToggle: toggleMovement,
+        onStart: startMovement,
+        startTitle: 'Start movement',
+        stopTitle: 'Stop movement',
+        hotkey: 'm',
+        ignorePause: !!onChange,
+      }
+    : undefined
 
   const toggleInverted = () =>
     update({ gradientMovementInverted: !state.gradientMovementInverted })
@@ -236,112 +279,119 @@ export const StatelessLiveMemoryWidget = ({
   return (
     <Widget
       icon={iconLiveMemory}
+      titleMaxWidth={compact ? narrowWidgetTitleWidth : undefined}
       title={title}
       onTitleClick={toggleOn}
       turnedOn={state.on}
       contentClassName={flexWrap}
       {...passThrough}
       titleSide={
-        <div className={widgetTitleControls}>
-          <Button
-            icon={onChange ? iconList : iconConfig}
-            title={onChange ? 'Members' : 'Edit'}
-            transparent
-            onClick={edit}
-          />
-          {!onChange && (
+        compact ? undefined : (
+          <div className={widgetTitleControls}>
             <Button
-              icon={iconDelete}
-              title="Delete"
+              icon={onChange ? iconList : iconConfig}
+              title={onChange ? 'Members' : 'Edit'}
               transparent
-              onClick={promptDelete}
+              onClick={edit}
             />
-          )}
-          {hasGradient && (
-            <StartStopButton
-              started={!!gradientMovement}
-              on={state.on}
-              onToggle={toggleMovement}
-              onStart={startMovement}
-              startTitle="Start movement"
-              stopTitle="Stop movement"
-              hotkey="m"
-              ignorePause={!!onChange}
-            />
-          )}
-        </div>
+            {!onChange && (
+              <CompactViewButton
+                compact={compactState}
+                onChange={newCompact => update({ compact: newCompact })}
+              />
+            )}
+            {!onChange && (
+              <Button
+                icon={iconDelete}
+                title="Delete"
+                transparent
+                onClick={promptDelete}
+              />
+            )}
+            {startStop && <StartStopButton {...startStop} />}
+          </div>
+        )
       }
     >
-      <div className={leftColumn}>
-        <MemorySceneEditor
-          scene={scene}
-          onChange={changeScene}
-          hideFixtureList
-          compact
+      {compact ? (
+        <CompactLiveControls
+          startStop={startStop}
+          onOpen={() => showLiveMemoryDialog(id)}
         />
-        <Button block onClick={showPreview}>
-          Preview
-        </Button>
+      ) : (
+        <>
+          <div className={leftColumn}>
+            <MemorySceneEditor
+              scene={scene}
+              onChange={changeScene}
+              hideFixtureList
+              compact
+            />
+            <Button block onClick={showPreview}>
+              Preview
+            </Button>
 
-        <div className={checkboxes}>
-          <CheckboxLabel
-            value={override}
-            onChange={toggleOverride}
-            title="Replaces other controls on the members instead of merging with them (highest value wins)"
-          >
-            Override
-          </CheckboxLabel>
+            <div className={checkboxes}>
+              <CheckboxLabel
+                value={override}
+                onChange={toggleOverride}
+                title="Replaces other controls on the members instead of merging with them (highest value wins)"
+              >
+                Override
+              </CheckboxLabel>
 
-          {hasGradient && (
-            <>
-              <CheckboxLabel
-                value={gradientMovementInverted}
-                onChange={toggleInverted}
-                title="Changes the direction of gradient movement"
-              >
-                Move inverted
-              </CheckboxLabel>
-              <CheckboxLabel
-                value={gradientIgnoreFixtureOffset}
-                onChange={toggleIgnoreOffset}
-                title="Applies the same gradient offset to all members"
-              >
-                Same offset
-              </CheckboxLabel>
-              <CheckboxLabel
-                value={syncedToGlobalSpeed}
-                onChange={toggleGlobalSpeed}
-                title="Moves with a multiple of the global speed instead of its own speed"
-              >
-                Global speed
-              </CheckboxLabel>
-            </>
-          )}
-        </div>
-      </div>
-      <div className={cx(flexWrap, rightColumn)}>
-        <Fader
-          className={fader}
-          max={255}
-          step={1}
-          value={state.value ?? 0}
-          onChange={changeValue}
-          hotkeys={faderHotkeys[0]}
-          ariaLabel="Value"
-        />
-        {hasGradient && (
-          <SyncedSpeedFader
-            className={fader}
-            {...gradientSpeedRange}
-            quadraticScale={liveMemoryGradientFaderQuadraticScale}
-            speed={gradientSpeed}
-            sync={sync}
-            onChange={changeGradientSpeed}
-            hotkeys={faderHotkeys[1]}
-            label="Move"
-          />
-        )}
-      </div>
+              {hasGradient && (
+                <>
+                  <CheckboxLabel
+                    value={gradientMovementInverted}
+                    onChange={toggleInverted}
+                    title="Changes the direction of gradient movement"
+                  >
+                    Move inverted
+                  </CheckboxLabel>
+                  <CheckboxLabel
+                    value={gradientIgnoreFixtureOffset}
+                    onChange={toggleIgnoreOffset}
+                    title="Applies the same gradient offset to all members"
+                  >
+                    Same offset
+                  </CheckboxLabel>
+                  <CheckboxLabel
+                    value={syncedToGlobalSpeed}
+                    onChange={toggleGlobalSpeed}
+                    title="Moves with a multiple of the global speed instead of its own speed"
+                  >
+                    Global speed
+                  </CheckboxLabel>
+                </>
+              )}
+            </div>
+          </div>
+          <div className={cx(flexWrap, rightColumn)}>
+            <Fader
+              className={fader}
+              max={255}
+              step={1}
+              value={state.value ?? 0}
+              onChange={changeValue}
+              hotkeys={faderHotkeys[0]}
+              ariaLabel="Value"
+            />
+            {hasGradient && (
+              <SyncedSpeedFader
+                className={fader}
+                {...gradientSpeedRange}
+                quadraticScale={liveMemoryGradientFaderQuadraticScale}
+                speed={gradientSpeed}
+                sync={sync}
+                onChange={changeGradientSpeed}
+                hotkeys={faderHotkeys[1]}
+                label="Move"
+              />
+            )}
+          </div>
+        </>
+      )}
     </Widget>
   )
 }

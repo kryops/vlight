@@ -8,12 +8,13 @@
   - Novation Launchpad MK2
 - Movements: Spread X (fan members out horizontally), negative rotation offsets, button to reset rotation/offset/spread; faders with negative values show a zero mark
 - Live chases: Mirror mode (pairs of members from the center outwards) and fill edges (fill up, then reduce from the other end; ping-pong: same end; "fill all" ignores the light amount)
-- Programmable buttons and input device button mappings indicate when the current state already matches their actions (bar on the button, half brightness on Launchpads)
-- Fixture selection: select by channel types
+- Live chases, movements and live memories: Compact view with start/stop that opens the full view in a dialog; dynamic pages can combine them into a compact list
 - Memories and live memories: Repeat states in a row n times (gradients per block), alternate after n members
 - Dynamic pages: Added multi-control widgets and fixture selection by mapping
-- Action editors (buttons, sequences, input mappings): existing actions are collapsed to a short summary, click to expand
+- Fixture selection: select by channel types
 - Fixture types: Import from the QLC+ fixture library
+- Programmable buttons and input device button mappings indicate when the current state already matches their actions (bar on the button, half brightness on Launchpads)
+- Action editors (buttons, sequences, input mappings): existing actions are collapsed to a short summary, click to expand
 - Long widget titles are truncated (full title as tooltip) instead of widening the widget, especially for memories and live chases
 - Fixed: Moving multiple faders of the same fixture/group at the same time could lose updates
 - Fixed: Pressing programmable buttons via touch made them look toggled on

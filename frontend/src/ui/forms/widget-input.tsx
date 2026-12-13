@@ -177,6 +177,9 @@ const combinedTitleSuffixes: Partial<Record<WidgetType, string>> = {
   fixture: 'Fixtures',
   'fixture-group': 'Groups',
   memory: 'Memories',
+  'live-memory': 'Live Memories',
+  'live-chase': 'Live Chases',
+  'live-movement': 'Movements',
 }
 
 interface WidgetTypeInputProps<T> {
@@ -393,6 +396,19 @@ function LiveEntitiesWidgetInput({
       id: newValue,
     })
 
+  const entityCount = toArray(value.id).filter(isUnique).length
+  const combined = !!value.combined
+
+  const changeCombined = (newValue: boolean): void =>
+    onChange({
+      ...value,
+      combined: newValue || undefined,
+      title: newValue ? value.title : undefined,
+    })
+
+  const changeTitle = (newValue: string | undefined): void =>
+    onChange({ ...value, title: newValue })
+
   const renderInput = useCallback(
     (
       inputProps: TypedInputProps<string> & { excludeValues?: IdType[] }
@@ -426,19 +442,47 @@ function LiveEntitiesWidgetInput({
   )
 
   return (
-    <Label
-      forceSmall={compact}
-      label="Entities"
-      input={
-        <ArrayInput
-          value={value.id}
-          onChange={changeEntities}
-          renderInput={renderInput}
-          displayRemoveButtons
-          sortable
+    <>
+      <Label
+        forceSmall={compact}
+        label="Entities"
+        input={
+          <ArrayInput
+            value={value.id}
+            onChange={changeEntities}
+            renderInput={renderInput}
+            displayRemoveButtons
+            sortable
+          />
+        }
+      />
+      <Label
+        forceSmall={compact}
+        label="List"
+        input={
+          <CheckboxLabel
+            className={clickable}
+            value={combined}
+            onChange={changeCombined}
+          >
+            Combine into one compact list
+          </CheckboxLabel>
+        }
+      />
+      {combined && (
+        <Label
+          forceSmall={compact}
+          label="Title"
+          input={
+            <TextInput
+              value={value.title}
+              onChange={changeTitle}
+              placeholder={`${entityCount} ${combinedTitleSuffixes[value.type]}`}
+            />
+          }
         />
-      }
-    />
+      )}
+    </>
   )
 }
 

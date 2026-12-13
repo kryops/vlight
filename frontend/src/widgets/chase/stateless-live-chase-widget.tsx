@@ -22,19 +22,19 @@ import {
 import { Fader } from '../../ui/controls/fader/fader'
 import { faderContainer } from '../../ui/css/fader-container'
 import { flexAuto, flexWrap } from '../../ui/css/flex'
-import {
-  iconChase,
-  iconPercentage,
-  iconSpeedBurst,
-  iconTime,
-} from '../../ui/icons'
-import { Button } from '../../ui/buttons/button'
+import { iconChase, iconPercentage, iconTime } from '../../ui/icons'
 import { ValueOrRandomFader } from '../../ui/controls/fader/value-or-random-fader'
 import { FaderWithContainer } from '../../ui/controls/fader/fader-with-container'
 import { useDeepEqualMemo } from '../../hooks/performance'
 import { faderHotkeys } from '../../hooks/fader-hotkeys'
 import { useApiState, useMasterDataAndMaps } from '../../hooks/api'
 import { cx } from '../../util/styles'
+import { getLiveChaseTitle } from '../../util/entities'
+import {
+  CompactLiveControls,
+  showLiveWidgetDialog,
+} from '../compact/compact-live-controls'
+import { getStartStopToggleChange, startChange } from '../start-stop-button'
 import {
   SyncedSpeedChange,
   SyncedSpeedFader,
@@ -44,17 +44,22 @@ import { LiveChaseWidgetColorControls } from './live-chase-widget-color-controls
 import { getLiveChaseSpeedChange } from './utils'
 import { LiveChaseWidgetTopControls } from './live-chase-widget-top-controls'
 import { LiveChaseWidgetBottomControls } from './live-chase-widget-bottom-controls'
-import { useSpeedBurst } from './use-speed-burst'
 
 const container = css`
   padding-bottom: 0;
 `
 
-const compactContainer = css`
-  flex: 1 1 auto;
-  display: flex;
-  justify-content: center;
-`
+/** Shows the full widget of a live chase in a dialog. */
+export function showLiveChaseDialog(id: IdType): void {
+  showLiveWidgetDialog('liveChases', id, state => (
+    <StatelessLiveChaseWidget
+      id={id}
+      state={state}
+      title={getLiveChaseTitle(id, state)}
+      inDialog
+    />
+  ))
+}
 
 export interface StatelessLiveChaseWidgetProps extends WidgetPassthrough {
   id: IdType
@@ -69,6 +74,9 @@ export interface StatelessLiveChaseWidgetProps extends WidgetPassthrough {
    * are hidden, and the compact view is ignored.
    */
   onChange?: (newState: Partial<LiveChase>) => void
+
+  /** Set when displayed in a dialog: Always displays the full view. */
+  inDialog?: boolean
 }
 
 /**
@@ -79,6 +87,7 @@ export const StatelessLiveChaseWidget = ({
   state,
   title,
   onChange,
+  inDialog,
   ...passThrough
 }: StatelessLiveChaseWidgetProps) => {
   const update =
@@ -129,7 +138,7 @@ export const StatelessLiveChaseWidget = ({
 
   const onTitleClick = () => update({ on: !state.on })
 
-  const { startSpeedBurst, stopSpeedBurst } = useSpeedBurst(id, state)
+  const compact = !!state.compact && !onChange && !inDialog
 
   return (
     <Widget
@@ -140,22 +149,26 @@ export const StatelessLiveChaseWidget = ({
       titleMaxWidth={narrowWidgetTitleWidth}
       contentClassName={flexWrap}
       titleSide={
-        <LiveChaseWidgetTopControls id={id} state={state} onChange={onChange} />
+        <LiveChaseWidgetTopControls
+          id={id}
+          state={state}
+          onChange={onChange}
+          compact={compact}
+        />
       }
       {...passThrough}
     >
-      {state.compact && !onChange ? (
-        <div className={compactContainer}>
-          <Button
-            icon={iconSpeedBurst}
-            iconSize={18}
-            title="Speed burst"
-            transparent
-            onDown={startSpeedBurst}
-            onUp={stopSpeedBurst}
-            hotkey="x"
-          />
-        </div>
+      {compact ? (
+        <CompactLiveControls
+          startStop={{
+            started: !state.stopped,
+            on: state.on,
+            onToggle: () => update(getStartStopToggleChange(state)),
+            onStart: () => update(startChange),
+            hotkey: 'm',
+          }}
+          onOpen={() => showLiveChaseDialog(id)}
+        />
       ) : (
         <div className={flexAuto}>
           <div className={cx(faderContainer, container)}>

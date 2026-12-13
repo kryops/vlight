@@ -86,6 +86,20 @@ test('live memories', async ({ app, universe }) => {
   await expect(widget).toBeHidden()
 })
 
+test('live memories in compact view', async ({ app, universe }) => {
+  const widget = app.widget('Green Pars')
+  await app.button('Compact view', widget).click()
+  await expect(app.fader('Value', widget).locator).toBeHidden()
+  // without a gradient, there is nothing to start
+  await expect(app.button('Start movement', widget)).toBeHidden()
+
+  await app.toggleWidget('Green Pars')
+  await universe.expectChannels({ 4: 255, 8: 255 })
+
+  await app.button('Open full view', widget).click()
+  await expect(app.fader('Value', app.dialog).locator).toBeVisible()
+})
+
 test('live memories can override other controls', async ({ app, universe }) => {
   // red memory and green live memory on the same pars
   await app.toggleWidget('Red Pars')

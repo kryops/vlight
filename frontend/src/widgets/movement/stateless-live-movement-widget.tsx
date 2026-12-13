@@ -21,11 +21,25 @@ import {
   setLiveMovementState,
 } from '../../api'
 import { Button } from '../../ui/buttons/button'
-import { Widget, WidgetPassthrough } from '../../ui/containers/widget'
+import {
+  narrowWidgetTitleWidth,
+  Widget,
+  WidgetPassthrough,
+} from '../../ui/containers/widget'
 import { faderHotkeys } from '../../hooks/fader-hotkeys'
 import { Fader } from '../../ui/controls/fader/fader'
 import { widgetTitleControls } from '../../ui/css/widget-controls'
-import { StartStopButton } from '../start-stop-button'
+import {
+  getStartStopToggleChange,
+  startChange,
+  StartStopButton,
+} from '../start-stop-button'
+import {
+  CompactLiveControls,
+  CompactViewButton,
+  showLiveWidgetDialog,
+} from '../compact/compact-live-controls'
+import { getLiveMovementTitle } from '../../util/entities'
 import { centeredText } from '../../ui/css/basic-styles'
 import { faderContainer } from '../../ui/css/fader-container'
 import { flexAuto, flexWrap } from '../../ui/css/flex'
@@ -127,6 +141,18 @@ export function showLiveMovementMembersDialog({
   )
 }
 
+/** Shows the full widget of a live movement in a dialog. */
+export function showLiveMovementDialog(id: IdType): void {
+  showLiveWidgetDialog('liveMovements', id, state => (
+    <StatelessLiveMovementWidget
+      id={id}
+      state={state}
+      title={getLiveMovementTitle(id, state)}
+      inDialog
+    />
+  ))
+}
+
 export interface StatelessLiveMovementWidgetProps extends WidgetPassthrough {
   id: IdType
   state: LiveMovement
@@ -137,9 +163,12 @@ export interface StatelessLiveMovementWidgetProps extends WidgetPassthrough {
    * to the backend (e.g. to edit actions).
    *
    * Controls that cannot be expressed as state changes (e.g. return to center, delete)
-   * are hidden.
+   * are hidden, and the compact view is ignored.
    */
   onChange?: (newState: Partial<LiveMovement>) => void
+
+  /** Set when displayed in a dialog: Always displays the full view. */
+  inDialog?: boolean
 }
 
 /**
@@ -150,6 +179,7 @@ export const StatelessLiveMovementWidget = ({
   state,
   title,
   onChange,
+  inDialog,
   ...passThrough
 }: StatelessLiveMovementWidgetProps) => {
   const update =
@@ -171,13 +201,20 @@ export const StatelessLiveMovementWidget = ({
       )
     )
 
-  const toggleStartStop = () =>
-    update({
-      stopped: !state.stopped,
-      on: state.on || !!state.stopped,
-    })
+  const compact = !!state.compact && !onChange && !inDialog
 
-  const start = () => update({ stopped: false, on: true })
+  const toggleStartStop = () => update(getStartStopToggleChange(state))
+
+  const start = () => update(startChange)
+
+  const startStop = {
+    started: !state.stopped,
+    on: state.on,
+    onToggle: toggleStartStop,
+    onStart: start,
+    hotkey: 'm',
+    ignorePause: !!onChange,
+  }
 
   const returnToCenter = () => resetLiveMovement(id)
 
@@ -215,6 +252,7 @@ export const StatelessLiveMovementWidget = ({
   return (
     <Widget
       icon={iconMovement}
+      titleMaxWidth={compact ? narrowWidgetTitleWidth : undefined}
       title={title}
       onTitleClick={onTitleClick}
       turnedOn={state.on}
@@ -230,154 +268,158 @@ export const StatelessLiveMovementWidget = ({
               hotkey="n"
             />
           )}
-          <StartStopButton
-            started={!state.stopped}
-            on={state.on}
-            onToggle={toggleStartStop}
-            onStart={start}
-            hotkey="m"
-            ignorePause={!!onChange}
-          />
+          {!compact && <StartStopButton {...startStop} />}
         </div>
       }
       {...passThrough}
     >
-      <div className={flexAuto}>
-        <div className={cx(faderContainer, container)}>
-          <div className={settingsColumn}>
-            <Select
-              aria-label="Pattern"
-              entries={patternEntries}
-              value={state.pattern}
-              onChange={pattern => update({ pattern })}
+      {compact ? (
+        <CompactLiveControls
+          startStop={startStop}
+          onOpen={() => showLiveMovementDialog(id)}
+        />
+      ) : (
+        <div className={flexAuto}>
+          <div className={cx(faderContainer, container)}>
+            <div className={settingsColumn}>
+              <Select
+                aria-label="Pattern"
+                entries={patternEntries}
+                value={state.pattern}
+                onChange={pattern => update({ pattern })}
+              />
+              <Select
+                aria-label="Order"
+                entries={orderEntries}
+                value={state.order ?? 'members'}
+                onChange={order => update({ order })}
+              />
+              <Select
+                aria-label="Invert"
+                entries={invertEntries}
+                value={state.invert ?? 'none'}
+                onChange={invert => update({ invert })}
+              />
+              <LiveMovementPreview
+                movement={state}
+                size={previewSize}
+                onCenterChange={changeCenter}
+                title={`Center: ${state.center.pan} / ${state.center.tilt} (touch to change)`}
+              />
+            </div>
+
+            <Fader
+              max={255}
+              step={1}
+              value={state.scaleX}
+              onChange={scaleX => update({ scaleX })}
+              hotkeys={faderHotkeys[0]}
+              label="Scale X"
             />
-            <Select
-              aria-label="Order"
-              entries={orderEntries}
-              value={state.order ?? 'members'}
-              onChange={order => update({ order })}
+            <Fader
+              max={255}
+              step={1}
+              value={state.scaleY}
+              onChange={scaleY => update({ scaleY })}
+              hotkeys={faderHotkeys[1]}
+              label="Scale Y"
             />
-            <Select
-              aria-label="Invert"
-              entries={invertEntries}
-              value={state.invert ?? 'none'}
-              onChange={invert => update({ invert })}
+            <Fader
+              max={180}
+              step={1}
+              value={state.rotation}
+              onChange={rotation => update({ rotation })}
+              hotkeys={faderHotkeys[2]}
+              label="Rotate"
+              subLabel={`${state.rotation}°`}
             />
-            <LiveMovementPreview
-              movement={state}
-              size={previewSize}
-              onCenterChange={changeCenter}
-              title={`Center: ${state.center.pan} / ${state.center.tilt} (touch to change)`}
+            <Fader
+              min={-90}
+              max={90}
+              step={1}
+              value={state.rotationOffset ?? 0}
+              onChange={rotationOffset => update({ rotationOffset })}
+              hotkeys={faderHotkeys[3]}
+              label="Rot. Offset"
+              subLabel={`${state.rotationOffset ?? 0}°`}
+            />
+            <Fader
+              min={-255}
+              max={255}
+              step={1}
+              value={state.spreadX ?? 0}
+              onChange={spreadX => update({ spreadX })}
+              label="Spread X"
+              subLabel={`${state.spreadX ?? 0}`}
+            />
+            <Fader
+              max={50}
+              step={1}
+              value={state.offset * 100}
+              onChange={offset => update({ offset: offset / 100 })}
+              hotkeys={faderHotkeys[4]}
+              label="Time Offset"
+              subLabel={`${Math.round(state.offset * 100)}%`}
+            />
+            <SyncedSpeedFader
+              {...liveMovementSpeedRange}
+              quadraticScale={liveMovementFaderQuadraticScale}
+              speed={state.speed}
+              sync={state}
+              onChange={update}
+              hotkeys={faderHotkeys[5]}
             />
           </div>
 
-          <Fader
-            max={255}
-            step={1}
-            value={state.scaleX}
-            onChange={scaleX => update({ scaleX })}
-            hotkeys={faderHotkeys[0]}
-            label="Scale X"
-          />
-          <Fader
-            max={255}
-            step={1}
-            value={state.scaleY}
-            onChange={scaleY => update({ scaleY })}
-            hotkeys={faderHotkeys[1]}
-            label="Scale Y"
-          />
-          <Fader
-            max={180}
-            step={1}
-            value={state.rotation}
-            onChange={rotation => update({ rotation })}
-            hotkeys={faderHotkeys[2]}
-            label="Rotate"
-            subLabel={`${state.rotation}°`}
-          />
-          <Fader
-            min={-90}
-            max={90}
-            step={1}
-            value={state.rotationOffset ?? 0}
-            onChange={rotationOffset => update({ rotationOffset })}
-            hotkeys={faderHotkeys[3]}
-            label="Rot. Offset"
-            subLabel={`${state.rotationOffset ?? 0}°`}
-          />
-          <Fader
-            min={-255}
-            max={255}
-            step={1}
-            value={state.spreadX ?? 0}
-            onChange={spreadX => update({ spreadX })}
-            label="Spread X"
-            subLabel={`${state.spreadX ?? 0}`}
-          />
-          <Fader
-            max={50}
-            step={1}
-            value={state.offset * 100}
-            onChange={offset => update({ offset: offset / 100 })}
-            hotkeys={faderHotkeys[4]}
-            label="Time Offset"
-            subLabel={`${Math.round(state.offset * 100)}%`}
-          />
-          <SyncedSpeedFader
-            {...liveMovementSpeedRange}
-            quadraticScale={liveMovementFaderQuadraticScale}
-            speed={state.speed}
-            sync={state}
-            onChange={update}
-            hotkeys={faderHotkeys[5]}
-          />
+          <div className={centeredText}>
+            <Button
+              icon={iconList}
+              title="Members"
+              transparent
+              onClick={editMembers}
+            />
+            <Button
+              icon={iconGlobalSpeed}
+              title="Global speed"
+              transparent
+              active={!!state.globalSpeed}
+              onClick={toggleGlobalSpeed}
+            />
+            <Button
+              icon={iconPositionPicker}
+              title={`Reset center to ${defaultLiveMovementCenter.pan} / ${defaultLiveMovementCenter.tilt}`}
+              transparent
+              onClick={resetCenter}
+            />
+            <Button
+              icon={iconRevert}
+              title="Reset rotation, rotation offset and spread to 0"
+              transparent
+              onClick={resetRotationAndSpread}
+            />
+            {!onChange && (
+              <>
+                <CompactViewButton
+                  compact={state.compact}
+                  onChange={compact => update({ compact })}
+                />
+                <Button
+                  icon={iconRename}
+                  title="Rename"
+                  transparent
+                  onClick={rename}
+                />
+                <Button
+                  icon={iconDelete}
+                  title="Delete"
+                  transparent
+                  onClick={promptDelete}
+                />
+              </>
+            )}
+          </div>
         </div>
-
-        <div className={centeredText}>
-          <Button
-            icon={iconList}
-            title="Members"
-            transparent
-            onClick={editMembers}
-          />
-          <Button
-            icon={iconGlobalSpeed}
-            title="Global speed"
-            transparent
-            active={!!state.globalSpeed}
-            onClick={toggleGlobalSpeed}
-          />
-          <Button
-            icon={iconPositionPicker}
-            title={`Reset center to ${defaultLiveMovementCenter.pan} / ${defaultLiveMovementCenter.tilt}`}
-            transparent
-            onClick={resetCenter}
-          />
-          <Button
-            icon={iconRevert}
-            title="Reset rotation, rotation offset and spread to 0"
-            transparent
-            onClick={resetRotationAndSpread}
-          />
-          {!onChange && (
-            <>
-              <Button
-                icon={iconRename}
-                title="Rename"
-                transparent
-                onClick={rename}
-              />
-              <Button
-                icon={iconDelete}
-                title="Delete"
-                transparent
-                onClick={promptDelete}
-              />
-            </>
-          )}
-        </div>
-      </div>
+      )}
     </Widget>
   )
 }

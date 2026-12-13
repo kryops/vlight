@@ -257,8 +257,7 @@ export interface LiveChase extends GlobalSpeedSync {
   mirror?: boolean
 
   /**
-   * Displays the chase's widget in compact mode,
-   * which only consists of the speed burst button.
+   * Displays the widget in compact mode (on/off, start/stop, speed burst and opening the full view in a dialog).
    */
   compact?: boolean
 }

@@ -21,6 +21,7 @@ import { DmxMasterWidget } from './global/dmx-master-widget'
 import { ControlsWidget } from './global/controls-widget'
 import { ButtonsWidget } from './button/buttons-widget'
 import { SequenceWidget } from './sequence/sequence-widget'
+import { LiveEntitiesListWidget } from './compact/live-entities-list-widget'
 
 interface DynamicFixturesWidgetProps extends WidgetPassthrough {
   config: FixtureWidgetConfig
@@ -162,6 +163,16 @@ export const DynamicWidget = ({
       )
 
     case 'live-memory':
+      if (config.combined) {
+        return (
+          <LiveEntitiesListWidget
+            type="live-memory"
+            ids={toArray(config.id)}
+            title={config.title}
+            {...passThrough}
+          />
+        )
+      }
       return (
         <>
           {toArray(config.id).map(id => {
@@ -177,6 +188,16 @@ export const DynamicWidget = ({
       )
 
     case 'live-chase':
+      if (config.combined) {
+        return (
+          <LiveEntitiesListWidget
+            type="live-chase"
+            ids={toArray(config.id)}
+            title={config.title}
+            {...passThrough}
+          />
+        )
+      }
       return (
         <>
           {toArray(config.id).map(id => {
@@ -192,6 +213,16 @@ export const DynamicWidget = ({
       )
 
     case 'live-movement':
+      if (config.combined) {
+        return (
+          <LiveEntitiesListWidget
+            type="live-movement"
+            ids={toArray(config.id)}
+            title={config.title}
+            {...passThrough}
+          />
+        )
+      }
       return (
         <>
           {toArray(config.id).map(id => {

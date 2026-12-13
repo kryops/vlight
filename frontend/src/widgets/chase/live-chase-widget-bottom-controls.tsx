@@ -3,7 +3,6 @@ import { css } from '@linaria/core'
 
 import { deleteLiveChase, setLiveChaseState } from '../../api'
 import {
-  iconCompactView,
   iconDelete,
   iconEdit,
   iconMerge,
@@ -18,6 +17,7 @@ import { yesNo } from '../../ui/overlays/buttons'
 import { centeredText } from '../../ui/css/basic-styles'
 import { primaryShade } from '../../ui/styles'
 import { removeReferencesFromActions } from '../../pages/config/entities/action-references'
+import { CompactViewButton } from '../compact/compact-live-controls'
 
 import {
   colorModeEntries,
@@ -162,11 +162,9 @@ export const LiveChaseWidgetBottomControls = ({
       </span>
       {!onChange && (
         <>
-          <Button
-            icon={iconCompactView}
-            title="Compact view: Speed burst button only"
-            transparent
-            onClick={() => update({ compact: true })}
+          <CompactViewButton
+            compact={state.compact}
+            onChange={compact => update({ compact })}
           />
           <Button
             icon={iconDelete}

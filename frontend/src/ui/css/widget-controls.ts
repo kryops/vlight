@@ -24,8 +24,13 @@ export const activeButton = css`
 
   &:after {
     position: absolute;
-    top: ${baseline(1)};
-    left: ${baseline(1)};
+    /*
+     * centered on the icon, which sits 2px above the button's center (line box);
+     * 1px to the left looks more balanced
+     */
+    top: calc(50% - 2px);
+    left: calc(50% - 1px);
+    transform: translate(-50%, -50%);
     content: '';
     width: ${baseline(6.5)};
     height: ${baseline(6.5)};

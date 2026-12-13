@@ -4,13 +4,9 @@ Simple web-based DMX lights controller.
 
 ![](./assets/photo.jpeg)
 
-> **🚧 This project is still Work in Progress! 🛠️**
+> This project has been used for real events, but it's not battle-tested yet, especially after the last round of AI-assisted additions. **Use at your own risk**.
 >
-> It has been used for real events, but it's not battle-tested yet. **Use at your own risk**.
->
-> Check out the [TODO list](./TODO.md) for the roadmap of planned features.
->
-> Feel free to fork and experiment - PRs welcome.
+> Feel free to fork and experiment - PRs welcome (though I might choose to reimplement them with my own AI).
 
 > 🎵 Also check out this project's companion app [remote-mixer](https://github.com/kryops/remote-mixer) for remote-controlling sound mixers.
 
@@ -34,14 +30,14 @@ Controls
 - 🎬 Timed Sequences
 - 🗺 Map Overview
 - ✨ Universe Overview
-- 🌎 Global Master / Blackout
+- 🌎 Global Master / Blackout / Speed / Pause
 
 Inputs
 
 - 🖱 Mouse
 - 📱 Touch
 - ⌨️ Keyboard (partial)
-- 🕹 Physical input devices **(experimental)**
+- 🕹 Physical input devices
 
 Supported DMX Interfaces
 

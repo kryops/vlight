@@ -68,6 +68,11 @@ const dynamicPages = [
             type: 'live-movement',
             id: '1',
           },
+          {
+            type: 'live-memory',
+            id: ['1', '2'],
+            combined: true,
+          },
         ],
       },
     ],

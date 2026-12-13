@@ -99,3 +99,34 @@ test('fixture widgets can be combined into one widget', async ({
   await app.toggleWidget('Front')
   await universe.expectChannels({ 1: 255, 2: 255, 6: 255 })
 })
+
+test('live entities can be combined into a compact list', async ({
+  app,
+  universe,
+}) => {
+  await app.openEntityConfig('Dynamic Pages')
+  await app.button('Add').click()
+  const editor = app.entityEditor()
+  await editor.fill('Headline', 'Stage')
+  await editor.select('Widget type', 'Live Chase')
+  await editor.check('Combine into one compact list')
+  await expect(
+    editor.dialog.getByLabel('Title', { exact: true })
+  ).toHaveAttribute('placeholder', '1 Live Chases')
+  await editor.fill('Title', 'Chases')
+  await editor.save()
+
+  await app.navigate('Stage')
+  const row = app
+    .widget('Chases')
+    .getByRole('group', { name: 'Red/Blue Chase', exact: true })
+
+  await app.button('Start', row).click()
+  await universe.expectChannels({ 2: 255, 6: 255 })
+
+  await row.getByRole('button', { name: 'Red/Blue Chase', exact: true }).click()
+  await universe.expectChannels({ 2: 0, 6: 0 })
+
+  await app.button('Open full view', row).click()
+  await expect(app.fader('Speed', app.dialog).locator).toBeVisible()
+})

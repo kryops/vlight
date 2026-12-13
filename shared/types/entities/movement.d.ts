@@ -117,4 +117,9 @@ export interface LiveMovement extends GlobalSpeedSync {
    * Defaults to `none`.
    */
   invert?: LiveMovementInvert
+
+  /**
+   * Displays the widget in compact mode (on/off, start/stop and opening the full view in a dialog).
+   */
+  compact?: boolean
 }
