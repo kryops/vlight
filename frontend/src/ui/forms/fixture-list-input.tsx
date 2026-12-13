@@ -43,6 +43,11 @@ const categoryEntry = css`
   }
 `
 
+const categoryEntry_compact = css`
+  padding-left: ${baseline()};
+  padding-right: ${baseline()};
+`
+
 const scrollContainer = css`
   flex-grow: 1;
   margin-top: ${baseline()};
@@ -314,7 +319,7 @@ export const FixtureListInput = ({
       <div className={categoryContainer}>
         {ordering && (
           <Button<null>
-            className={categoryEntry}
+            className={cx(categoryEntry, compact && categoryEntry_compact)}
             active={activeCategory === null}
             icon={iconList}
             iconColor={iconShade(0)}
@@ -329,7 +334,7 @@ export const FixtureListInput = ({
           return (
             <Button<FixtureListCategory>
               key={index}
-              className={categoryEntry}
+              className={cx(categoryEntry, compact && categoryEntry_compact)}
               active={category === activeCategory}
               onClick={onCategoryClick}
               onClickArg={category}
@@ -344,7 +349,7 @@ export const FixtureListInput = ({
         })}
         {splittableEntries.length > 0 && (
           <Button
-            className={categoryEntry}
+            className={cx(categoryEntry, compact && categoryEntry_compact)}
             active={allSplit}
             icon={iconSegments}
             iconColor={iconShade(0)}

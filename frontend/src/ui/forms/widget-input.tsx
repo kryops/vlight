@@ -14,7 +14,13 @@ import {
   WidgetConfig,
 } from '@vlight/types'
 import { css } from '@linaria/core'
-import { commaStringToArray, ensureBetween, shallowEqual } from '@vlight/utils'
+import {
+  commaStringToArray,
+  ensureBetween,
+  isUnique,
+  shallowEqual,
+  toArray,
+} from '@vlight/utils'
 import { JSX, ReactNode, useCallback, useState } from 'react'
 
 import { baseline, primaryShade } from '../styles'
@@ -25,12 +31,15 @@ import type { ApiState } from '../../api/worker/processing'
 import { Button } from '../buttons/button'
 import { flexContainer } from '../css/flex'
 import { useApiState } from '../../hooks/api'
+import { useFixtureList } from '../../hooks/fixtures'
 
 import { Label } from './label'
 import { Select, SelectEntry } from './select'
 import { NumberInput, TextInput, TypedInputProps } from './typed-input'
 import { EntityReferenceSelect } from './entity-reference-select'
 import { ArrayInput } from './array-input'
+import { CheckboxLabel } from './checkbox'
+import { FixtureListInput } from './fixture-list-input'
 
 type WidgetType = WidgetConfig['type']
 type WidgetOfType<T extends WidgetType> = Extract<WidgetConfig, { type: T }>
@@ -160,6 +169,16 @@ const header = css`
   align-items: center;
 `
 
+const clickable = css`
+  cursor: pointer;
+`
+
+const combinedTitleSuffixes: Partial<Record<WidgetType, string>> = {
+  fixture: 'Fixtures',
+  'fixture-group': 'Groups',
+  memory: 'Memories',
+}
+
 interface WidgetTypeInputProps<T> {
   value: T
   onChange: (value: T) => void
@@ -265,25 +284,58 @@ function StaticEntitiesWidgetInput({
     }
   }
 
+  const fixtureIds = useFixtureList(
+    value.type === 'fixture' ? toArray(value.id) : []
+  )
+  const entityCount = (
+    value.type === 'fixture' ? fixtureIds : toArray(value.id).filter(Boolean)
+  ).filter(isUnique).length
+
+  const combinable = value.type !== 'sequence'
+  const combined = combinable && !!value.combined
+
+  const changeCombined = (newValue: boolean): void => {
+    if (value.type === 'sequence') return
+    onChange({
+      ...value,
+      combined: newValue || undefined,
+      title: newValue ? value.title : undefined,
+    })
+  }
+
+  const changeTitle = (newValue: string | undefined): void => {
+    if (value.type === 'sequence') return
+    onChange({ ...value, title: newValue })
+  }
+
   return (
     <>
       <Label
         forceSmall={compact}
         label="Entities"
         input={
-          <ArrayInput
-            value={value.id}
-            onChange={changeEntities}
-            renderInput={inputProps => (
-              <EntityReferenceSelect
-                entity={widgetTypes[value.type].entityReference!}
-                addUndefinedOption
-                {...inputProps}
-              />
-            )}
-            displayRemoveButtons
-            sortable
-          />
+          value.type === 'fixture' ? (
+            <FixtureListInput
+              value={toArray(value.id).filter(Boolean)}
+              onChange={changeEntities}
+              ordering
+              compact
+            />
+          ) : (
+            <ArrayInput
+              value={value.id}
+              onChange={changeEntities}
+              renderInput={inputProps => (
+                <EntityReferenceSelect
+                  entity={widgetTypes[value.type].entityReference!}
+                  addUndefinedOption
+                  {...inputProps}
+                />
+              )}
+              displayRemoveButtons
+              sortable
+            />
+          )
         }
       />
       {(value.type === 'fixture' || value.type === 'fixture-group') && (
@@ -292,6 +344,34 @@ function StaticEntitiesWidgetInput({
           label="Only channels"
           description="Comma-separated"
           input={<TextInput value={mappingString} onChange={changeMapping} />}
+        />
+      )}
+      {combinable && (combined || entityCount > 1) && (
+        <Label
+          forceSmall={compact}
+          label="Multi control"
+          input={
+            <CheckboxLabel
+              className={clickable}
+              value={combined}
+              onChange={changeCombined}
+            >
+              Combine into one widget
+            </CheckboxLabel>
+          }
+        />
+      )}
+      {combined && (
+        <Label
+          forceSmall={compact}
+          label="Title"
+          input={
+            <TextInput
+              value={value.title}
+              onChange={changeTitle}
+              placeholder={`${entityCount} ${combinedTitleSuffixes[value.type]}`}
+            />
+          }
         />
       )}
     </>

@@ -1,8 +1,9 @@
 import { useParams } from 'react-router'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { DynamicPage as DynamicPageEntity, WidgetConfig } from '@vlight/types'
+import { toArray } from '@vlight/utils'
 
-import { useMasterData, useRawMasterData } from '../../hooks/api'
+import { useMasterDataAndMaps, useRawMasterData } from '../../hooks/api'
 import { Grid } from '../../ui/containers/grid'
 import { DynamicWidget } from '../../widgets/dynamic-widget'
 import { Header } from '../../ui/containers/header'
@@ -17,6 +18,8 @@ import {
 } from '../../hooks/hotkey'
 import { editEntityWithCustomLogic } from '../config/entities/entity-ui-mapping'
 
+import { expandWidgetConfig } from './expand-widget-config'
+
 const widgetTypesWithoutHotkeys: Array<WidgetConfig['type']> = [
   'universe',
   'channels',
@@ -28,7 +31,8 @@ const widgetTypesWithoutHotkeys: Array<WidgetConfig['type']> = [
  */
 const DynamicPage = () => {
   const { id } = useParams<{ id: string }>()
-  const masterData = useMasterData()
+  const masterDataAndMaps = useMasterDataAndMaps()
+  const { masterData } = masterDataAndMaps
   const rawMasterData = useRawMasterData()
   const [editing, setEditing] = useState(false)
   const [editedPage, setEditedPage] = useState<DynamicPageEntity | null>(null)
@@ -44,21 +48,20 @@ const DynamicPage = () => {
   const page = masterData.dynamicPages.find(p => p.id === id)
   const rawPage = rawMasterData.dynamicPages.find(p => p.id === id)
 
-  const flatWidgets = (page?.rows ?? [])
-    .flatMap(row =>
-      row.widgets.flatMap(widget => {
-        // for multi-ID widgets we just place the widget in the array multiple times
-        if ('id' in widget && Array.isArray(widget.id)) {
-          return widget.id.map(() => widget)
-        } else return widget
-      })
-    )
+  const expandedRows = (page?.rows ?? []).map(row => ({
+    ...row,
+    widgets: row.widgets.flatMap(widget =>
+      expandWidgetConfig(widget, masterDataAndMaps)
+    ),
+  }))
+  const flatWidgets = expandedRows
+    .flatMap(row => row.widgets)
     .filter(widget => !widgetTypesWithoutHotkeys.includes(widget.type))
   const activeHotkeyIndex = useNumberHotkey(flatWidgets.length)
 
   if (!page || !rawPage) return null
 
-  const { headline, rows } = page
+  const { headline } = page
 
   const cancelEditing = () => {
     setEditing(false)
@@ -115,7 +118,7 @@ const DynamicPage = () => {
           </div>
         </>
       ) : (
-        rows.map(({ headline, widgets }, index) => (
+        expandedRows.map(({ headline, widgets }, index) => (
           <Grid
             key={index}
             headline={headline}
@@ -123,33 +126,18 @@ const DynamicPage = () => {
               {
                 children: widgets.map((widget, index) => {
                   const hotkeyIndex = flatWidgets.indexOf(widget)
-
-                  if ('id' in widget && Array.isArray(widget.id)) {
-                    return (
-                      <Fragment key={index}>
-                        {widget.id.map((id, idIndex) => (
-                          <DynamicWidget
-                            key={id}
-                            config={{
-                              ...widget,
-                              id,
-                            }}
-                            hotkeysActive={
-                              hotkeyIndex + idIndex === activeHotkeyIndex
-                            }
-                            cornerLabel={getHotkeyLabel(hotkeyIndex + idIndex)}
-                          />
-                        ))}
-                      </Fragment>
-                    )
-                  }
-
                   return (
                     <DynamicWidget
-                      key={index}
+                      key={`${index}-${'id' in widget ? toArray(widget.id).join() : ''}`}
                       config={widget}
-                      hotkeysActive={hotkeyIndex === activeHotkeyIndex}
-                      cornerLabel={getHotkeyLabel(hotkeyIndex)}
+                      hotkeysActive={
+                        hotkeyIndex !== -1 && hotkeyIndex === activeHotkeyIndex
+                      }
+                      cornerLabel={
+                        hotkeyIndex !== -1
+                          ? getHotkeyLabel(hotkeyIndex)
+                          : undefined
+                      }
                     />
                   )
                 }),

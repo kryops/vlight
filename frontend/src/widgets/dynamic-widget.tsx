@@ -1,14 +1,18 @@
-import { WidgetConfig } from '@vlight/types'
-import { assertNever, toArray } from '@vlight/utils'
+import { FixtureWidgetConfig, WidgetConfig } from '@vlight/types'
+import { assertNever, isUnique, toArray } from '@vlight/utils'
 
 import { useMasterDataMaps } from '../hooks/api'
+import { useFixtureList } from '../hooks/fixtures'
 import { WidgetPassthrough } from '../ui/containers/widget'
 
 import { UniverseWidget } from './universe/universe-widget'
 import { ChannelsWidget } from './channels/channels-widget'
 import { FixtureWidget } from './fixture/fixture-widget'
+import { FixturesMultiControlWidget } from './fixture/fixtures-multi-control-widget'
 import { FixtureGroupWidget } from './fixture-group/fixture-group-widget'
+import { FixtureGroupsMultiControlWidget } from './fixture-group/fixture-groups-multi-control-widget'
 import { MemoryWidget } from './memory/memory-widget'
+import { MemoriesMultiControlWidget } from './memory/memories-multi-control-widget'
 import { MapWidget } from './map/map-widget'
 import { LiveMemoryWidget } from './memory/live-memory-widget'
 import { LiveChaseWidget } from './chase/live-chase-widget'
@@ -17,6 +21,51 @@ import { DmxMasterWidget } from './global/dmx-master-widget'
 import { ControlsWidget } from './global/controls-widget'
 import { ButtonsWidget } from './button/buttons-widget'
 import { SequenceWidget } from './sequence/sequence-widget'
+
+interface DynamicFixturesWidgetProps extends WidgetPassthrough {
+  config: FixtureWidgetConfig
+}
+
+/**
+ * Renders a widget for each fixture of a fixture list,
+ * or a single widget for all of them.
+ */
+const DynamicFixturesWidget = ({
+  config,
+  ...passThrough
+}: DynamicFixturesWidgetProps) => {
+  const { fixtures } = useMasterDataMaps()
+  const fixtureList = toArray(config.id)
+  const fixtureIds = useFixtureList(fixtureList).filter(isUnique)
+
+  if (config.combined) {
+    return (
+      <FixturesMultiControlWidget
+        fixtures={fixtureList}
+        mapping={config.mapping}
+        title={config.title}
+        limitedWidth
+        {...passThrough}
+      />
+    )
+  }
+
+  return (
+    <>
+      {fixtureIds.map(id => {
+        const fixture = fixtures.get(id)
+        return fixture ? (
+          <FixtureWidget
+            key={`fixture${id}`}
+            fixture={fixture}
+            mapping={config.mapping}
+            {...passThrough}
+          />
+        ) : null
+      })}
+    </>
+  )
+}
 
 export interface DynamicWidgetProps extends WidgetPassthrough {
   config: WidgetConfig
@@ -29,7 +78,7 @@ export const DynamicWidget = ({
   config,
   ...passThrough
 }: DynamicWidgetProps) => {
-  const { fixtures, fixtureGroups, memories, sequences } = useMasterDataMaps()
+  const { fixtureGroups, memories, sequences } = useMasterDataMaps()
 
   // TODO investigate why the keys are needed
 
@@ -57,23 +106,20 @@ export const DynamicWidget = ({
       )
 
     case 'fixture':
-      return (
-        <>
-          {toArray(config.id).map(id => {
-            const fixture = fixtures.get(id)
-            return fixture ? (
-              <FixtureWidget
-                key={`fixture${id}`}
-                fixture={fixture}
-                mapping={config.mapping}
-                {...passThrough}
-              />
-            ) : null
-          })}
-        </>
-      )
+      return <DynamicFixturesWidget config={config} {...passThrough} />
 
     case 'fixture-group':
+      if (config.combined) {
+        return (
+          <FixtureGroupsMultiControlWidget
+            groupIds={toArray(config.id)}
+            mapping={config.mapping}
+            title={config.title}
+            limitedWidth
+            {...passThrough}
+          />
+        )
+      }
       return (
         <>
           {toArray(config.id).map(id => {
@@ -91,6 +137,15 @@ export const DynamicWidget = ({
       )
 
     case 'memory':
+      if (config.combined) {
+        return (
+          <MemoriesMultiControlWidget
+            memoryIds={toArray(config.id)}
+            title={config.title}
+            {...passThrough}
+          />
+        )
+      }
       return (
         <>
           {toArray(config.id).map(id => {

@@ -43,3 +43,59 @@ test('editing a dynamic page from the page', async ({ app }) => {
     app.navigation.getByRole('link', { name: 'Concert', exact: true })
   ).toBeVisible()
 })
+
+test('combined widgets control multiple entities together', async ({
+  app,
+  universe,
+}) => {
+  await app.navigate('Show')
+
+  await app.toggleWidget('All Groups')
+  await universe.expectChannels({ 2: 255, 6: 255 })
+  await app.toggleWidget('All Groups')
+
+  await app.toggleWidget('All Memories')
+  await universe.expectChannels({ 2: 255, 3: 255, 6: 255, 7: 255 })
+})
+
+test('fixture widgets display all fixtures of a fixture list', async ({
+  app,
+}) => {
+  await app.openEntityConfig('Dynamic Pages')
+  await app.button('Add').click()
+  const editor = app.entityEditor()
+  await editor.fill('Headline', 'Stage')
+  await editor.select('Widget type', 'Fixture')
+  // deselect the default fixture
+  await editor.selectMembers('Fixture', 'Dimmer')
+  await editor.selectMembers('Type', 'RGB Par [2]')
+  await editor.save()
+
+  await app.navigate('Stage')
+  await expect(app.widget('2 Par 1')).toBeVisible()
+  await expect(app.widget('6 Par 2')).toBeVisible()
+  await expect(app.widget('1 Dimmer')).toBeHidden()
+})
+
+test('fixture widgets can be combined into one widget', async ({
+  app,
+  universe,
+}) => {
+  await app.openEntityConfig('Dynamic Pages')
+  await app.button('Add').click()
+  const editor = app.entityEditor()
+  await editor.fill('Headline', 'Stage')
+  await editor.select('Widget type', 'Fixture')
+  await editor.selectMembers('Type', 'RGB Par [2]')
+  await editor.check('Combine into one widget')
+  await expect(
+    editor.dialog.getByLabel('Title', { exact: true })
+  ).toHaveAttribute('placeholder', '3 Fixtures')
+  await editor.fill('Title', 'Front')
+  await editor.save()
+
+  await app.navigate('Stage')
+  await expect(app.widget('2 Par 1')).toBeHidden()
+  await app.toggleWidget('Front')
+  await universe.expectChannels({ 1: 255, 2: 255, 6: 255 })
+})

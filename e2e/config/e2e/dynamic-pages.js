@@ -11,6 +11,18 @@ const dynamicPages = [
           { type: 'memory', id: '1' },
         ],
       },
+      {
+        headline: 'Multi Control',
+        widgets: [
+          {
+            type: 'fixture-group',
+            id: ['1'],
+            combined: true,
+            title: 'All Groups',
+          },
+          { type: 'memory', id: ['1'], combined: true, title: 'All Memories' },
+        ],
+      },
     ],
   },
 ]

@@ -31,8 +31,19 @@ export interface ChannelsWidgetConfig {
  */
 export interface FixtureWidgetConfig {
   type: 'fixture'
+  /**
+   * Fixture list entries: Fixture IDs or prefixed entries,
+   * e.g. `type:foo`, `group:foo` or `all:foo`.
+   */
   id: string | string[]
   mapping?: string[]
+  /**
+   * Displays a single widget controlling all entities together
+   * instead of one widget per entity.
+   */
+  combined?: boolean
+  /** Display title of the combined widget. */
+  title?: string
 }
 
 /**
@@ -42,6 +53,13 @@ export interface FixtureGroupWidgetConfig {
   type: 'fixture-group'
   id: string | string[]
   mapping?: string[]
+  /**
+   * Displays a single widget controlling all entities together
+   * instead of one widget per entity.
+   */
+  combined?: boolean
+  /** Display title of the combined widget. */
+  title?: string
 }
 
 /**
@@ -50,6 +68,13 @@ export interface FixtureGroupWidgetConfig {
 export interface MemoryWidgetConfig {
   type: 'memory'
   id: string | string[]
+  /**
+   * Displays a single widget controlling all entities together
+   * instead of one widget per entity.
+   */
+  combined?: boolean
+  /** Display title of the combined widget. */
+  title?: string
 }
 
 /**
