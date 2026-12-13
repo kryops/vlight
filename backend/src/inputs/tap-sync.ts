@@ -97,7 +97,13 @@ export function applyTapSyncSpeed(target: TapSyncTarget, speed: number): void {
         speed,
         getLiveChaseSpeedChange,
         (id, state) =>
-          handleApiMessage({ type: 'live-chase', id, state, merge: true })
+          handleApiMessage({
+            type: 'live-chase',
+            id,
+            state,
+            merge: true,
+            tapped: true,
+          })
       )
       return
 

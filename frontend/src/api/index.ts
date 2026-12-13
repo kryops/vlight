@@ -183,9 +183,10 @@ export function deleteLiveMemory(id: IdType): void {
 export function setLiveChaseState(
   id: IdType,
   state: Partial<LiveChase>,
-  merge = false
+  merge = false,
+  tapped?: boolean
 ): void {
-  sendApiMessage(getApiLiveChaseMessage(id, state, merge))
+  sendApiMessage(getApiLiveChaseMessage(id, state, merge, tapped))
 }
 
 /**

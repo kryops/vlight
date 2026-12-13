@@ -113,6 +113,7 @@ export {
   getSpeedFlashDivider,
   isStepFlashActive,
   isBeatFlashActive,
+  getStepAlignmentShift,
 } from './speed'
 export {
   type InputControlKind,

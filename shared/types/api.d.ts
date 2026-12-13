@@ -146,6 +146,12 @@ export interface ApiLiveChaseMessage {
   step?: boolean
 
   /**
+   * Whether the speed was set by tap sync,
+   * so the steps are aligned to the time the message is received.
+   */
+  tapped?: boolean
+
+  /**
    * If set, the given {@link state} is merged onto the existing one instead of
    * overwriting it completely.
    *

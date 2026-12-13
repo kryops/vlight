@@ -27,6 +27,8 @@ const pauseHandlers: PauseHandler[] = []
 
 const globalSpeedHandlers: GlobalSpeedHandler[] = []
 
+const globalBeatHandlers: (() => void)[] = []
+
 /**
  * Returns whether all continuously recomputing controls are globally paused.
  */
@@ -57,9 +59,20 @@ export function getGlobalBeatAnchor(): number {
   return globalBeatAnchor
 }
 
-/** Sets the time of a global beat (in ms), e.g. the last tap of tap sync. */
+/**
+ * Sets the time of a global beat (in ms), e.g. the last tap of tap sync,
+ * and notifies the global beat handlers.
+ */
 export function setGlobalBeatAnchor(time: number): void {
   globalBeatAnchor = time
+  globalBeatHandlers.forEach(handler => handler())
+}
+
+/**
+ * Registers a handler that is called when the global beat is aligned to a tap.
+ */
+export function registerGlobalBeatHandler(handler: () => void): void {
+  globalBeatHandlers.push(handler)
 }
 
 /**

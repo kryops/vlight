@@ -142,13 +142,15 @@ export function getApiLiveMemoryMessage(
 export function getApiLiveChaseMessage(
   id: IdType,
   liveChase: Partial<LiveChase> | null,
-  merge: boolean
+  merge: boolean,
+  tapped?: boolean
 ): ApiLiveChaseMessage {
   return {
     type: 'live-chase',
     id,
     state: liveChase,
     merge,
+    ...(tapped && { tapped }),
   }
 }
 

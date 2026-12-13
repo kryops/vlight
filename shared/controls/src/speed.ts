@@ -249,3 +249,26 @@ export function isBeatFlashActive(elapsed: number, period: number): boolean {
   const beat = Math.floor(elapsed / period)
   return isStepFlashActive(beat, Math.max(0, elapsed - beat * period), period)
 }
+
+/**
+ * Returns by how much to shift the steps of a chase (in seconds)
+ * so that a step falls on the current time, e.g. the last tap of tap sync.
+ *
+ * Shifts by at most half a beat (or step, if shorter), so that e.g.
+ * a chase stepping every 4 beats keeps its steps on every 4th beat.
+ *
+ * @param elapsed time since the last step in seconds
+ * @param period duration of a step in seconds
+ * @param beat duration of a beat in seconds, if synced to the global speed
+ * @returns a positive value to delay, a negative value to bring forward the steps
+ */
+export function getStepAlignmentShift(
+  elapsed: number,
+  period: number,
+  beat = period
+): number {
+  const grid = Math.min(period, beat)
+  if (grid <= 0) return 0
+  const shift = elapsed % grid
+  return shift > grid / 2 ? shift - grid : shift
+}

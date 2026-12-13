@@ -9,6 +9,7 @@ import {
   getLiveChaseFade,
   getLiveChaseSpeed,
   getSpeedFlashDivider,
+  getStepAlignmentShift,
   getSyncedSpeed,
   isBeatFlashActive,
   isStepFlashActive,
@@ -152,5 +153,25 @@ describe('speed flash', () => {
     // only every 2nd beat
     expect(isBeatFlashActive(0.15, 0.15)).toBe(false)
     expect(isBeatFlashActive(0.3, 0.15)).toBe(true)
+  })
+})
+
+describe('getStepAlignmentShift', () => {
+  it('delays the steps when the tap is early in the step', () => {
+    expect(getStepAlignmentShift(0.25, 1)).toBeCloseTo(0.25)
+  })
+
+  it('brings the next step forward when the tap is late in the step', () => {
+    expect(getStepAlignmentShift(0.75, 1)).toBeCloseTo(-0.25)
+  })
+
+  it('shifts by at most half a beat when stepping every n beats', () => {
+    expect(getStepAlignmentShift(1.1, 2, 0.5)).toBeCloseTo(0.1)
+    expect(getStepAlignmentShift(1.4, 2, 0.5)).toBeCloseTo(-0.1)
+  })
+
+  it('aligns to the step when stepping faster than the beat', () => {
+    expect(getStepAlignmentShift(0.3, 0.25, 0.5)).toBeCloseTo(0.05)
+    expect(getStepAlignmentShift(0.3, 0, 0.5)).toBe(0)
   })
 })

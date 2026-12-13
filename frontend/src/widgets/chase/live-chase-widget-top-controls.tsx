@@ -48,9 +48,18 @@ export const LiveChaseWidgetTopControls = ({
   const { startSpeedBurst, stopSpeedBurst } = useSpeedBurst(id, state)
 
   // When synced to the global speed, tapping syncs the global beat instead
-  const tapSync = useTapSync(speed =>
-    state.globalSpeed ? setGlobalSpeed(speed, true) : updateSpeed({ speed })
-  )
+  const tapSync = useTapSync(speed => {
+    if (state.globalSpeed) setGlobalSpeed(speed, true)
+    else if (onChange) updateSpeed({ speed })
+    // aligns the steps to the tap
+    else
+      setLiveChaseState(
+        id,
+        getLiveChaseSpeedChange(state, { speed }),
+        true,
+        true
+      )
+  })
 
   const step = () => setLiveChaseStep(id)
 

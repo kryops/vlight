@@ -2,6 +2,7 @@ import {
   getLiveChaseFade,
   getLiveChaseFixtureStates,
   getLiveChaseSpeed,
+  getStepAlignmentShift,
   LiveChaseProgress,
   mapFixtureMemberList,
 } from '@vlight/controls'
@@ -30,6 +31,7 @@ import { controlRegistry } from '../registry'
 import {
   getGlobalSpeed,
   isPaused,
+  registerGlobalBeatHandler,
   registerGlobalSpeedHandler,
   registerPauseHandler,
 } from '../global'
@@ -316,6 +318,29 @@ function addInterval(id: IdType, liveChase: LiveChase) {
   else timeouts.set(id, setTimeout(execute, timeToNextExecution))
 }
 
+/**
+ * Shifts the steps of a running chase so that a step falls on the current time,
+ * e.g. the last tap of tap sync.
+ */
+function alignLiveChaseToNow(id: IdType, liveChase: LiveChase) {
+  const preparedState = preparedStates.get(id)
+  if (!isRunning(liveChase) || isPaused() || !preparedState) return
+
+  const globalSpeed = getGlobalSpeed()
+  const shift =
+    getStepAlignmentShift(
+      (Date.now() - preparedState.computedTime) / 1000,
+      getLiveChaseSpeed(liveChase, globalSpeed),
+      liveChase.globalSpeed ? globalSpeed : undefined
+    ) * 1000
+
+  preparedStates.set(id, {
+    ...preparedState,
+    computedTime: preparedState.computedTime + shift,
+  })
+  addInterval(id, liveChase)
+}
+
 /** Removes the interval and/or timeout for the given chase. */
 function removeInterval(id: IdType) {
   const existingInterval = intervals.get(id)
@@ -444,6 +469,8 @@ function handleLiveChaseApiMessage(message: ApiLiveChaseMessage): boolean {
     addInterval(id, liveChase)
   }
 
+  if (message.tapped) alignLiveChaseToNow(id, liveChase)
+
   // Single mode: stop and turn off all other single mode chases when starting this one
   if (
     liveChase.single &&
@@ -492,6 +519,13 @@ function handleGlobalSpeedChange() {
   }
 }
 
+/** Aligns the steps of all chases that are synced to the global speed to the tapped beat. */
+function handleGlobalBeatTap() {
+  for (const [id, liveChase] of liveChases) {
+    if (liveChase.globalSpeed) alignLiveChaseToNow(id, liveChase)
+  }
+}
+
 function reload(reloadState?: boolean) {
   if (!reloadState) return
 
@@ -506,6 +540,7 @@ export function initLiveChases(): void {
   controlRegistry.register({ reload })
   registerPauseHandler(handlePauseChange)
   registerGlobalSpeedHandler(handleGlobalSpeedChange)
+  registerGlobalBeatHandler(handleGlobalBeatTap)
   registerApiMessageHandler('live-chase', handleLiveChaseApiMessage)
 
   for (const [id, liveChase] of dictionaryToMap(
