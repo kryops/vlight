@@ -1,5 +1,5 @@
 import { FixtureOrder } from './fixture'
-import { EntityMembers, GlobalSpeedSync } from './util'
+import { DbEntity, EntityMembers, GlobalSpeedSync } from './util'
 
 /** The path pattern of a {@link LiveMovement}. */
 export type LiveMovementPattern =
@@ -122,4 +122,44 @@ export interface LiveMovement extends GlobalSpeedSync {
    * Displays the widget in compact mode (on/off, start/stop and opening the full view in a dialog).
    */
   compact?: boolean
+}
+
+/**
+ * The properties of a {@link LiveMovement} that define its shape,
+ * independent of its members, center and speed.
+ */
+export type LiveMovementShape = Pick<
+  LiveMovement,
+  | 'pattern'
+  | 'scaleX'
+  | 'scaleY'
+  | 'rotation'
+  | 'rotationOffset'
+  | 'spreadX'
+  | 'offset'
+  | 'invert'
+  | 'order'
+>
+
+/**
+ * Preset for the shape of live movements.
+ */
+export interface LiveMovementShapePreset extends DbEntity {
+  /** The name of the preset. */
+  name: string
+
+  /** The persisted shape. */
+  shape: LiveMovementShape
+}
+
+/**
+ * Preset for a pan/tilt position, e.g. the center of a live movement
+ * or the position of a moving head.
+ */
+export interface PositionPreset extends DbEntity {
+  /** The name of the preset. */
+  name: string
+
+  /** The persisted position. */
+  position: LiveMovementPosition
 }

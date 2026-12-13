@@ -4,6 +4,7 @@ import {
   LiveMovement,
   LiveMovementPattern,
   LiveMovementPosition,
+  LiveMovementShape,
   MasterDataWithMaps,
 } from '@vlight/types'
 import { assertNever, ensureBetween } from '@vlight/utils'
@@ -35,6 +36,28 @@ export const liveMovementChannels: string[] = [
   ChannelType.Pan,
   ChannelType.Tilt,
 ]
+
+/**
+ * Returns the shape of the given live movement (see {@link LiveMovementShape}).
+ *
+ * Optional properties are filled with their defaults, so applying the shape
+ * to another movement also resets properties that are not set.
+ */
+export function getLiveMovementShape(
+  movement: LiveMovementShape
+): Required<LiveMovementShape> {
+  return {
+    pattern: movement.pattern,
+    scaleX: movement.scaleX,
+    scaleY: movement.scaleY,
+    rotation: movement.rotation,
+    rotationOffset: movement.rotationOffset ?? 0,
+    spreadX: movement.spreadX ?? 0,
+    offset: movement.offset,
+    invert: movement.invert ?? 'none',
+    order: movement.order ?? 'members',
+  }
+}
 
 function fraction(value: number) {
   return value - Math.floor(value)

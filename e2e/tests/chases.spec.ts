@@ -598,6 +598,10 @@ test('movements in compact view', async ({ app, universe }) => {
 
   await app.button('Open full view', widget).click()
   await expect(app.fader('Speed', app.dialog).locator).toBeVisible()
+  // presets are displayed by default in the dialog
+  await expect(
+    app.dialog.getByRole('group', { name: 'Shape presets', exact: true })
+  ).toBeVisible()
 
   // deleting closes the dialog
   await app.button('Delete', app.dialog).click()

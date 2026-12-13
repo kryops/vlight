@@ -17,6 +17,7 @@ import {
   mdiFileAccount,
   mdiCog,
   mdiImageFrame,
+  mdiBookmarkMultipleOutline,
   mdiCheck,
   mdiPower,
   mdiChevronLeft,
@@ -164,6 +165,7 @@ export const iconConvertToNamedAction = mdiLinkVariantPlus
 export const iconInlineAction = mdiLinkVariantOff
 export const iconNext = mdiSkipNext
 export const iconConfig = mdiCog
+export const iconPresets = mdiBookmarkMultipleOutline
 export const iconInputDevice = mdiMidiPort
 export const iconLearn = mdiSchool
 export const iconList = mdiFormatListNumbered

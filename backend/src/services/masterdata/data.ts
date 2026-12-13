@@ -9,6 +9,8 @@ const allEntities: { [key in EntityName]: true } = {
   memories: true,
   chaseColorPresets: true,
   memorySceneStatePresets: true,
+  liveMovementShapePresets: true,
+  positionPresets: true,
   buttons: true,
   sequences: true,
   actions: true,

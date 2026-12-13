@@ -7,6 +7,7 @@ import { FixtureGroup } from './fixture-group'
 import { FixtureType } from './fixture-type'
 import { InputDevice } from './input-device'
 import { Memory, MemorySceneStatePreset } from './memory'
+import { LiveMovementShapePreset, PositionPreset } from './movement'
 import { Sequence } from './sequence'
 import { IdType } from './util'
 
@@ -19,6 +20,8 @@ interface MasterDataMapping {
   dynamicPages: DynamicPage
   chaseColorPresets: ChaseColorPreset
   memorySceneStatePresets: MemorySceneStatePreset
+  liveMovementShapePresets: LiveMovementShapePreset
+  positionPresets: PositionPreset
   buttons: ProgrammableButton
   sequences: Sequence
   actions: NamedAction

@@ -16,6 +16,7 @@ import {
   getLiveMovementMemberRotation,
   getLiveMovementPatternPoint,
   getLiveMovementPosition,
+  getLiveMovementShape,
   isLiveMovementMemberInverted,
 } from '../src'
 
@@ -38,6 +39,8 @@ const masterData: MasterData = {
   memories: [],
   chaseColorPresets: [],
   memorySceneStatePresets: [],
+  liveMovementShapePresets: [],
+  positionPresets: [],
   buttons: [],
   sequences: [],
   actions: [],
@@ -52,6 +55,8 @@ const masterDataMaps: MasterDataMaps = {
   memories: new Map(),
   chaseColorPresets: new Map(),
   memorySceneStatePresets: new Map(),
+  liveMovementShapePresets: new Map(),
+  positionPresets: new Map(),
   buttons: new Map(),
   sequences: new Map(),
   actions: new Map(),
@@ -285,6 +290,23 @@ describe('getLiveMovementFixturePositions', () => {
     ).toEqual({
       head1: { pan: 0, tilt: 127 },
       head2: { pan: 255, tilt: 127 },
+    })
+  })
+})
+
+describe('getLiveMovementShape', () => {
+  it('extracts the shape and fills in defaults', () => {
+    const shape = getLiveMovementShape(getMovement({ scaleX: 50 }))
+    expect(shape).toEqual({
+      pattern: 'circle',
+      scaleX: 50,
+      scaleY: 100,
+      rotation: 0,
+      rotationOffset: 0,
+      spreadX: 0,
+      offset: 0,
+      invert: 'none',
+      order: 'members',
     })
   })
 })

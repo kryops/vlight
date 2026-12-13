@@ -73,6 +73,7 @@ export {
   getLiveMovementMemberPosition,
   getLiveMovementFixtures,
   getLiveMovementFixturePositions,
+  getLiveMovementShape,
 } from './movements'
 export {
   minRepeatingSequenceRunDuration,

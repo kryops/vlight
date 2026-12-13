@@ -1,4 +1,5 @@
 import { css } from '@linaria/core'
+import { useState } from 'react'
 import {
   defaultLiveMovementCenter,
   liveMovementChannels,
@@ -53,6 +54,7 @@ import {
   iconList,
   iconMovement,
   iconPositionPicker,
+  iconPresets,
   iconRename,
   iconRevert,
 } from '../../ui/icons'
@@ -71,6 +73,8 @@ import { baseline } from '../../ui/styles'
 import { cx } from '../../util/styles'
 
 import { LiveMovementPreview } from './live-movement-preview'
+import { LiveMovementShapePresets } from './live-movement-shape-presets'
+import { PositionPresets } from './position-presets'
 import { removeReferencesFromActions } from '../../pages/config/entities/action-references'
 
 const liveMovementSpeedRange = {
@@ -188,6 +192,8 @@ export const StatelessLiveMovementWidget = ({
       setLiveMovementState(id, newState, true))
 
   const globalSpeed = useApiState('globalSpeed')
+  // the dialog (opened from the compact view) has room for the presets
+  const [showPresets, setShowPresets] = useState(!!inDialog)
 
   const onTitleClick = () => update({ on: !state.on })
 
@@ -397,6 +403,13 @@ export const StatelessLiveMovementWidget = ({
               transparent
               onClick={resetRotationAndSpread}
             />
+            <Button
+              icon={iconPresets}
+              title="Presets"
+              transparent
+              active={showPresets}
+              onClick={() => setShowPresets(!showPresets)}
+            />
             {!onChange && (
               <>
                 <CompactViewButton
@@ -418,6 +431,16 @@ export const StatelessLiveMovementWidget = ({
               </>
             )}
           </div>
+
+          {showPresets && (
+            <>
+              <LiveMovementShapePresets movement={state} onChange={update} />
+              <PositionPresets
+                position={state.center}
+                onChange={changeCenter}
+              />
+            </>
+          )}
         </div>
       )}
     </Widget>

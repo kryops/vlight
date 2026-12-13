@@ -1,5 +1,5 @@
 import { css } from '@linaria/core'
-import { useState } from 'react'
+import { ReactNode, useState } from 'react'
 
 import { Button } from '../buttons/button'
 import { Clickable } from '../components/clickable'
@@ -12,13 +12,18 @@ import { primaryShade, baseline } from '../styles'
 
 const presetsContainer = css`
   display: flex;
+  /* do not widen the surrounding widget/dialog, wrap the presets instead */
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
   border: 1px solid ${primaryShade(1)};
   margin-top: ${baseline()};
 `
 
 const presetsInnerContainer = css`
   flex: 1 1 auto;
-  max-height: ${baseline(32)};
+  /* fits a row of presets including title and delete buttons */
+  max-height: ${baseline(44)};
   overflow-y: auto;
 `
 
@@ -36,6 +41,22 @@ const presetColor = css`
   height: ${baseline(8)};
 `
 
+const presetPreview = css`
+  display: flex;
+  justify-content: center;
+  padding-top: ${baseline()};
+`
+
+const presetsTitle = css`
+  padding: ${baseline()} ${baseline(2)} 0;
+  font-size: 80%;
+  opacity: 0.8;
+`
+
+const deleteIcon = css`
+  margin: 0 auto;
+`
+
 const presetName = css`
   padding: ${baseline()};
   text-align: center;
@@ -44,14 +65,14 @@ const presetName = css`
 
 const PresetContainer = ({
   name,
-  previewBackgrounds,
+  preview,
   onRename,
   onApply,
   onDelete,
   editingPresets,
 }: {
   name: string
-  previewBackgrounds: string[]
+  preview: ReactNode
   onRename: (newName: string) => void
   onApply: () => void
   onDelete: () => void
@@ -81,27 +102,19 @@ const PresetContainer = ({
 
   return (
     <Clickable onClick={onClick} aria-label={name} className={presetContainer}>
-      <div className={presetColors}>
-        {previewBackgrounds.map((background, index) => (
-          <div key={index} className={presetColor} style={{ background }} />
-        ))}
-      </div>
+      {preview}
       <div className={presetName}>
         {name}
         {editingPresets && (
-          <>
-            <br />
-            <br />
-            <Icon
-              title="Delete preset"
-              size={4}
-              icon={iconDelete}
-              hoverable
-              inline
-              padding
-              onClick={deletePreset}
-            />
-          </>
+          <Icon
+            title="Delete preset"
+            size={4}
+            icon={iconDelete}
+            hoverable
+            padding
+            className={deleteIcon}
+            onClick={deletePreset}
+          />
         )}
       </div>
     </Clickable>
@@ -111,7 +124,15 @@ const PresetContainer = ({
 export interface PresetsEditorProps<T> {
   presets: T[]
   getName: (preset: T) => string
-  getBackgrounds: (preset: T) => string[]
+
+  /** Displays the preset's preview as stripes with the given backgrounds. */
+  getBackgrounds?: (preset: T) => string[]
+
+  /** Renders a custom preview (instead of {@link getBackgrounds}). */
+  renderPreview?: (preset: T) => ReactNode
+
+  /** Optional title, also used as accessible label of the presets. */
+  title?: string
 
   onApply: (preset: T) => void
   onSave: (newName: string) => void
@@ -120,12 +141,14 @@ export interface PresetsEditorProps<T> {
 }
 
 /**
- * Displays the memory scene state presets and allows editing and deleting them.
+ * Displays presets and allows applying, saving, renaming and deleting them.
  */
 export const PresetsEditor = <T extends any>({
   presets,
   getName,
   getBackgrounds,
+  renderPreview,
+  title,
   onApply,
   onSave,
   onRename,
@@ -147,9 +170,23 @@ export const PresetsEditor = <T extends any>({
     setEditingPresets(!editingPresets)
   }
 
+  const getPreview = (preset: T): ReactNode => {
+    if (renderPreview) {
+      return <div className={presetPreview}>{renderPreview(preset)}</div>
+    }
+    return (
+      <div className={presetColors}>
+        {getBackgrounds?.(preset).map((background, index) => (
+          <div key={index} className={presetColor} style={{ background }} />
+        ))}
+      </div>
+    )
+  }
+
   return (
-    <div className={presetsContainer}>
+    <div className={presetsContainer} role="group" aria-label={title}>
       <div className={presetsInnerContainer}>
+        {title && <div className={presetsTitle}>{title}</div>}
         {presets.length === 0 && (
           <i style={{ lineHeight: 2.4 }}>&nbsp; No presets saved.</i>
         )}
@@ -157,7 +194,7 @@ export const PresetsEditor = <T extends any>({
           <PresetContainer
             key={index}
             name={getName(preset)}
-            previewBackgrounds={getBackgrounds(preset)}
+            preview={getPreview(preset)}
             onApply={() => onApply(preset)}
             onDelete={() => onDelete(preset)}
             onRename={newName => onRename(preset, newName)}

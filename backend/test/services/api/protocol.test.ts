@@ -28,6 +28,8 @@ function getMasterDataMock(): MasterData {
     memories: [],
     chaseColorPresets: [],
     memorySceneStatePresets: [],
+    liveMovementShapePresets: [],
+    positionPresets: [],
     buttons: [],
     sequences: [],
     actions: [],

@@ -15,6 +15,7 @@ import {
   iconLight,
   iconMemory,
   iconPositionPicker,
+  iconPresets,
 } from '../../ui/icons'
 import { Touchable } from '../../ui/components/touchable'
 import { Icon } from '../../ui/icons/icon'
@@ -29,6 +30,7 @@ import {
   Position,
   positionChannels,
 } from '../../ui/controls/position-picker/utils'
+import { PositionPresets } from '../movement/position-presets'
 
 const colorPickerIconStyle = css`
   margin-left: ${baseline(2)};
@@ -37,6 +39,14 @@ const colorPickerIconStyle = css`
 const flashStyle = css`
   display: inline-block;
   margin-left: ${baseline(2)};
+`
+
+/** The widget content is a flex row, so the position presets need a column to be displayed below the faders. */
+const contentColumn = css`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
 `
 
 const limitedWidthFaderContainer = css`
@@ -103,6 +113,8 @@ export const FixtureStateWidget = ({
     mapping.includes(ChannelType.Pan) && mapping.includes(ChannelType.Tilt)
   const [positionPicker, togglePositionPicker] = useReducer(toggleFn, true)
   const hasPositionPicker = positionPicker && positionPickerCapable
+  const [positionPresets, togglePositionPresets] = useReducer(toggleFn, false)
+  const hasPositionPresets = hasPositionPicker && positionPresets
 
   const { r, g, b } = fixtureStateToColor(fixtureState)
 
@@ -176,6 +188,16 @@ export const FixtureStateWidget = ({
                 className={colorPickerIconStyle}
               />
             )}
+            {hasPositionPicker && (
+              <Icon
+                title="Position presets"
+                icon={iconPresets}
+                onClick={togglePositionPresets}
+                shade={positionPresets ? 1 : 2}
+                inline
+                className={colorPickerIconStyle}
+              />
+            )}
             {onSave && !fixtureState.initial && (
               <Icon
                 icon={iconMemory}
@@ -206,24 +228,35 @@ export const FixtureStateWidget = ({
       {...passThrough}
       bottomLineColor={getFixtureStateColor(fixtureState)}
     >
-      <div
-        className={cx(
-          faderContainer,
-          limitedWidth && limitedWidthFaderContainer
-        )}
-      >
-        {renderFader(ChannelType.Master)}
-        {hasColorPicker && (
-          <ColorPicker r={r} g={g} b={b} onChange={onPickerChange} />
-        )}
-        {hasPositionPicker && (
-          <PositionPicker
-            pan={fixtureState.channels[ChannelType.Pan]}
-            tilt={fixtureState.channels[ChannelType.Tilt]}
+      <div className={contentColumn}>
+        <div
+          className={cx(
+            faderContainer,
+            limitedWidth && limitedWidthFaderContainer
+          )}
+        >
+          {renderFader(ChannelType.Master)}
+          {hasColorPicker && (
+            <ColorPicker r={r} g={g} b={b} onChange={onPickerChange} />
+          )}
+          {hasPositionPicker && (
+            <PositionPicker
+              pan={fixtureState.channels[ChannelType.Pan]}
+              tilt={fixtureState.channels[ChannelType.Tilt]}
+              onChange={onPickerChange}
+            />
+          )}
+          {fadersToRender.map(renderFader)}
+        </div>
+        {hasPositionPresets && (
+          <PositionPresets
+            position={{
+              pan: fixtureState.channels[ChannelType.Pan] ?? 0,
+              tilt: fixtureState.channels[ChannelType.Tilt] ?? 0,
+            }}
             onChange={onPickerChange}
           />
         )}
-        {fadersToRender.map(renderFader)}
       </div>
     </Widget>
   )

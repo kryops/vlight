@@ -51,6 +51,12 @@ export interface LiveMovementPreviewProps {
   className?: string
   title?: string
 
+  /**
+   * Small static preview (e.g. for presets):
+   * Thinner border, strokes independent of the size, no center marker.
+   */
+  small?: boolean
+
   /** If set, the center can be changed by touching/dragging inside the preview. */
   onCenterChange?: (center: LiveMovementPosition) => void
 }
@@ -66,8 +72,10 @@ export const LiveMovementPreview = ({
   size,
   className,
   title,
+  small,
   onCenterChange,
 }: LiveMovementPreviewProps) => {
+  const border = small ? 1 : borderWidth
   const masterDataWithMaps = useMasterDataAndMaps()
   const touchRef = useRef<HTMLDivElement>(null)
 
@@ -124,8 +132,8 @@ export const LiveMovementPreview = ({
   const content = (
     <svg
       className={svg}
-      width={size - 2 * borderWidth}
-      height={size - 2 * borderWidth}
+      width={size - 2 * border}
+      height={size - 2 * border}
       viewBox={`${-viewBoxMargin} ${-viewBoxMargin} ${viewBoxSize} ${viewBoxSize}`}
     >
       {pathIndices.map(index => {
@@ -136,7 +144,8 @@ export const LiveMovementPreview = ({
             points={getPathPoints(index, pathCount)}
             fill="none"
             stroke={iconShade(isFirstMember ? 1 : 2)}
-            strokeWidth={isFirstMember ? 3 : 2}
+            strokeWidth={(isFirstMember ? 3 : 2) * (small ? 0.5 : 1)}
+            vectorEffect={small ? 'non-scaling-stroke' : undefined}
             strokeLinejoin="round"
           />
         )
@@ -155,42 +164,50 @@ export const LiveMovementPreview = ({
             key={fixture.id}
             cx={x}
             cy={y}
-            r={index === 0 ? 10 : 7}
+            r={(index === 0 ? 10 : 7) * (small ? 2 : 1)}
             fill={primaryShade(0)}
             opacity={index === 0 ? 0.9 : 0.6}
           />
         )
       })}
-      <circle
-        cx={centerX}
-        cy={centerY}
-        r={12}
-        fill="none"
-        stroke={iconShade(0)}
-        strokeWidth={3}
-      />
-      <line
-        x1={centerX - 18}
-        x2={centerX + 18}
-        y1={centerY}
-        y2={centerY}
-        stroke={iconShade(0)}
-        strokeWidth={3}
-      />
-      <line
-        x1={centerX}
-        x2={centerX}
-        y1={centerY - 18}
-        y2={centerY + 18}
-        stroke={iconShade(0)}
-        strokeWidth={3}
-      />
+      {!small && (
+        <>
+          <circle
+            cx={centerX}
+            cy={centerY}
+            r={12}
+            fill="none"
+            stroke={iconShade(0)}
+            strokeWidth={3}
+          />
+          <line
+            x1={centerX - 18}
+            x2={centerX + 18}
+            y1={centerY}
+            y2={centerY}
+            stroke={iconShade(0)}
+            strokeWidth={3}
+          />
+          <line
+            x1={centerX}
+            x2={centerX}
+            y1={centerY - 18}
+            y2={centerY + 18}
+            stroke={iconShade(0)}
+            strokeWidth={3}
+          />
+        </>
+      )}
     </svg>
   )
 
   if (!onCenterChange) {
     return (
-      <div className={cx(container, className)} title={title}>
+      <div
+        className={cx(container, className)}
+        style={small ? { borderWidth: border } : undefined}
+        title={title}
+      >
         {content}
       </div>
     )
