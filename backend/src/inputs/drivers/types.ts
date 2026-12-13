@@ -36,8 +36,18 @@ export interface InputDriverSession {
   /** Handles a raw message received from the device. */
   handleMessage: (message: number[]) => void
 
-  /** Displays the given feedback on a control, if supported. */
+  /**
+   * Displays the given feedback on a control, if supported.
+   *
+   * Drivers may collect the feedback until {@link flush} is called.
+   */
   setFeedback: (controlId: string, feedback: InputControlFeedback) => void
+
+  /**
+   * Sends the feedback collected since the last call,
+   * e.g. as a single message for all LEDs.
+   */
+  flush?: () => void
 
   /**
    * Restores the device's normal operation (e.g. leaves a special mode)

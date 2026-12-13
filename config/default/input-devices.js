@@ -43,6 +43,7 @@ const inputDevices = [
           {
             type: 'global',
             control: 'toggle-pause',
+            revert: true,
           },
         ],
         up: [],

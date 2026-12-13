@@ -15,13 +15,13 @@ import { InputDriver, InputDriverSession } from './types'
  *   the top row sends CC 91-98, the right column CC 19-89; CC 99 is the logo.
  *   All of them accept both notes and CCs for lighting.
  * - Note offs are sent as note on with velocity 0.
- * - Sending colours by MIDI events: the velocity / CC value is the palette index,
- *   channel 1 = static, 2 = flashing, 3 = pulsing.
- * - LED lighting SysEx message: <header> 03h <colourspec>... F7h,
- *   colourspec for RGB = 03h <led index> <r> <g> <b> (0-127 each).
+ * - LED lighting SysEx message: <header> 03h <colourspec>... F7h (up to 81 colourspecs),
+ *   colourspec for a static palette colour = 00h <led index> <palette index>,
+ *   for RGB = 03h <led index> <r> <g> <b> (0-127 each).
  *
- * Incoming messages are accepted on all MIDI channels. The configured MIDI channel is ignored,
- * as the channel selects the lighting mode.
+ * The LED changes are collected and sent as a single lighting SysEx message on flush.
+ *
+ * Incoming messages are accepted on all MIDI channels. The configured MIDI channel is ignored.
  */
 
 const noteOff = 0x80
@@ -30,13 +30,11 @@ const polyAftertouch = 0xa0
 const controlChange = 0xb0
 const channelPressure = 0xd0
 
-/** Static lighting (channel 1). */
-const staticChannel = 0
-
 const sysExHeader = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0d]
 const sysExEnd = 0xf7
 const programmerLiveCommand = 0x0e
 const ledLightingCommand = 0x03
+const staticLightingType = 0x00
 const rgbLightingType = 0x03
 
 const paletteOff = 0
@@ -92,25 +90,21 @@ export const launchpadMiniMk3Driver: InputDriver = {
       }
     }
 
+    /** Colourspecs waiting to be sent, by LED index. */
+    const pendingColourSpecs = new Map<number, number[]>()
+
     function setPaletteColor(n: number, paletteIndex: number) {
-      send([
-        (isCcButton(n) ? controlChange : noteOn) | staticChannel,
-        n,
-        paletteIndex,
-      ])
+      pendingColourSpecs.set(n, [staticLightingType, n, paletteIndex])
     }
 
     function setRgbColor(n: number, { r, g, b }: InputButtonColor) {
-      send(
-        sysEx(
-          ledLightingCommand,
-          rgbLightingType,
-          n,
-          toLedValue(r),
-          toLedValue(g),
-          toLedValue(b)
-        )
-      )
+      pendingColourSpecs.set(n, [
+        rgbLightingType,
+        n,
+        toLedValue(r),
+        toLedValue(g),
+        toLedValue(b),
+      ])
     }
 
     return {
@@ -160,7 +154,16 @@ export const launchpadMiniMk3Driver: InputDriver = {
         }
       },
 
+      flush: () => {
+        if (!pendingColourSpecs.size) return
+        send(
+          sysEx(ledLightingCommand, ...[...pendingColourSpecs.values()].flat())
+        )
+        pendingColourSpecs.clear()
+      },
+
       close: () => {
+        pendingColourSpecs.clear()
         send(sysEx(programmerLiveCommand, 0))
       },
     }

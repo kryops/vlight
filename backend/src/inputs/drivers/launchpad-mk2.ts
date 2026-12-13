@@ -13,16 +13,19 @@ import { InputDriver, InputDriverSession } from './types'
  * - Session layout: pads send notes 11-88 (row * 10 + column, bottom left = 11),
  *   the right column sends notes 19-89, the top row sends CC 104-111.
  *   Note offs are sent as note on with velocity 0.
- * - Sending colours by MIDI events: the velocity / CC value is the palette index,
- *   channel 1 = static, 2 = flashing, 3 = pulsing.
- * - Setting LEDs by RGB SysEx: <header> 0Bh <led> <r> <g> <b> F7h (0-63 each),
+ * - Setting LEDs by palette SysEx: <header> 0Ah <led> <palette index> F7h,
+ *   <led> <palette index> can be repeated up to 80 times;
  *   the top row uses the LED numbers 104-111.
+ * - Setting LEDs by RGB SysEx: <header> 0Bh <led> <r> <g> <b> F7h (0-63 each),
+ *   <led> <r> <g> <b> can be repeated up to 80 times.
  * - Setting all LEDs: <header> 0Eh <palette index> F7h
  *
  * The control IDs of the top row are mapped to 91-98 to match the other Launchpads.
  *
- * Incoming messages are accepted on all MIDI channels. The configured MIDI channel is ignored,
- * as the channel selects the lighting mode.
+ * The LED changes are collected and sent as (at most) one palette
+ * and one RGB SysEx message on flush.
+ *
+ * Incoming messages are accepted on all MIDI channels. The configured MIDI channel is ignored.
  */
 
 const noteOff = 0x80
@@ -31,13 +34,11 @@ const polyAftertouch = 0xa0
 const controlChange = 0xb0
 const channelPressure = 0xd0
 
-/** Static lighting (channel 1). */
-const staticChannel = 0
-
 const sysExHeader = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x18]
 const sysExEnd = 0xf7
 const layoutCommand = 0x22
 const sessionLayout = 0x00
+const paletteCommand = 0x0a
 const rgbCommand = 0x0b
 const allLedsCommand = 0x0e
 
@@ -109,16 +110,25 @@ export const launchpadMk2Driver: InputDriver = {
       }
     }
 
+    /** Palette colors waiting to be sent, by LED number. */
+    const pendingPaletteColors = new Map<number, number[]>()
+    /** RGB colors waiting to be sent, by LED number. */
+    const pendingRgbColors = new Map<number, number[]>()
+
     function setPaletteColor(n: number, paletteIndex: number) {
-      send([
-        (isTopRowCc(n) ? controlChange : noteOn) | staticChannel,
-        n,
-        paletteIndex,
-      ])
+      pendingRgbColors.delete(n)
+      pendingPaletteColors.set(n, [n, paletteIndex])
     }
 
     function setRgbColor(n: number, { r, g, b }: InputButtonColor) {
-      send(sysEx(rgbCommand, n, toLedValue(r), toLedValue(g), toLedValue(b)))
+      pendingPaletteColors.delete(n)
+      pendingRgbColors.set(n, [n, toLedValue(r), toLedValue(g), toLedValue(b)])
+    }
+
+    function sendPending(command: number, pending: Map<number, number[]>) {
+      if (!pending.size) return
+      send(sysEx(command, ...[...pending.values()].flat()))
+      pending.clear()
     }
 
     return {
@@ -168,7 +178,14 @@ export const launchpadMk2Driver: InputDriver = {
         }
       },
 
+      flush: () => {
+        sendPending(paletteCommand, pendingPaletteColors)
+        sendPending(rgbCommand, pendingRgbColors)
+      },
+
       close: () => {
+        pendingPaletteColors.clear()
+        pendingRgbColors.clear()
         send(sysEx(allLedsCommand, paletteOff))
       },
     }

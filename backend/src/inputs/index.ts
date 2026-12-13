@@ -386,6 +386,8 @@ function updateFeedback() {
       sentFeedback.set(controlId, serialized)
       session.setFeedback(controlId, feedback)
     }
+
+    session.flush?.()
   }
 }
 

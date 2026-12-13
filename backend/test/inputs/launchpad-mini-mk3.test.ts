@@ -7,6 +7,11 @@ import { InputDriverSession } from '../../src/inputs/drivers/types'
 
 const header = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0d]
 
+/** Returns a lighting SysEx message with the given colourspecs. */
+function lighting(...colourSpecs: number[][]) {
+  return [...header, 0x03, ...colourSpecs.flat(), 0xf7]
+}
+
 describe('inputs/drivers/launchpad-mini-mk3', () => {
   let sent: number[][]
   let events: Array<[string, InputControlEvent]>
@@ -84,67 +89,103 @@ describe('inputs/drivers/launchpad-mini-mk3', () => {
     expect(events).toEqual([])
   })
 
-  it('sends feedback on channel 1, ignoring the configured channel', () => {
+  it('sends feedback as lighting SysEx on flush', () => {
     sent = []
+    const setFeedback = (
+      controlId: string,
+      feedback: Parameters<InputDriverSession['setFeedback']>[1]
+    ) => {
+      session.setFeedback(controlId, feedback)
+      session.flush?.()
+    }
+
     // unmapped: off
-    session.setFeedback('pad-11', {
-      type: 'button',
-      active: false,
-      mapped: false,
-    })
+    setFeedback('pad-11', { type: 'button', active: false, mapped: false })
     // active with color: full brightness
-    session.setFeedback('pad-11', {
+    setFeedback('pad-11', {
       type: 'button',
       active: true,
       mapped: true,
       color: { r: 255, g: 0, b: 0 },
     })
-    // inactive with color: dimmed RGB SysEx (0-127)
-    session.setFeedback('pad-11', {
+    // inactive with color: dimmed RGB (0-127)
+    setFeedback('pad-11', {
       type: 'button',
       active: false,
       mapped: true,
       color: { r: 255, g: 128, b: 0 },
     })
     // inactive without color: dim white
-    session.setFeedback('pad-11', {
-      type: 'button',
-      active: false,
-      mapped: true,
-    })
-    // top row and right column: CC
-    session.setFeedback('pad-91', {
-      type: 'button',
-      active: true,
-      mapped: true,
-    })
-    session.setFeedback('pad-19', {
-      type: 'button',
-      active: false,
-      mapped: false,
-    })
-    session.setFeedback('pad-89', {
+    setFeedback('pad-11', { type: 'button', active: false, mapped: true })
+    // top row and right column
+    setFeedback('pad-91', { type: 'button', active: true, mapped: true })
+    setFeedback('pad-89', {
       type: 'button',
       active: false,
       mapped: true,
       color: { r: 0, g: 0, b: 255 },
     })
     // unknown controls and values
-    session.setFeedback('pad-99', {
+    setFeedback('pad-99', { type: 'button', active: true, mapped: true })
+    setFeedback('fader-1', { type: 'value', value: 1 })
+    expect(sent).toEqual([
+      [...header, 0x03, 0x00, 11, 0, 0xf7],
+      [...header, 0x03, 0x03, 11, 127, 0, 0, 0xf7],
+      [...header, 0x03, 0x03, 11, 19, 10, 0, 0xf7],
+      [...header, 0x03, 0x00, 11, 1, 0xf7],
+      [...header, 0x03, 0x00, 91, 3, 0xf7],
+      [...header, 0x03, 0x03, 89, 0, 0, 19, 0xf7],
+    ])
+  })
+
+  it('batches the feedback into a single lighting message', () => {
+    sent = []
+    session.setFeedback('pad-11', {
       type: 'button',
       active: true,
       mapped: true,
     })
-    session.setFeedback('fader-1', { type: 'value', value: 1 })
+    session.setFeedback('pad-12', {
+      type: 'button',
+      active: true,
+      mapped: true,
+      color: { r: 255, g: 0, b: 0 },
+    })
+    session.setFeedback('pad-19', {
+      type: 'button',
+      active: false,
+      mapped: false,
+    })
+    // the last feedback of a control wins
+    session.setFeedback('pad-11', {
+      type: 'button',
+      active: true,
+      mapped: true,
+      color: { r: 0, g: 0, b: 255 },
+    })
+    expect(sent).toEqual([])
+
+    session.flush?.()
     expect(sent).toEqual([
-      [0x90, 11, 0],
-      [...header, 0x03, 0x03, 11, 127, 0, 0, 0xf7],
-      [...header, 0x03, 0x03, 11, 19, 10, 0, 0xf7],
-      [0x90, 11, 1],
-      [0xb0, 91, 3],
-      [0xb0, 19, 0],
-      [...header, 0x03, 0x03, 89, 0, 0, 19, 0xf7],
+      lighting([0x03, 11, 0, 0, 127], [0x03, 12, 127, 0, 0], [0x00, 19, 0]),
     ])
+
+    // nothing pending
+    sent = []
+    session.flush?.()
+    expect(sent).toEqual([])
+  })
+
+  it('discards pending feedback on close', () => {
+    session.setFeedback('pad-11', {
+      type: 'button',
+      active: true,
+      mapped: true,
+    })
+    sent = []
+    session.close?.()
+    session.flush?.()
+    expect(sent).toEqual([[...header, 0x0e, 0, 0xf7]])
   })
 
   it('displays matching buttons at medium brightness', () => {
@@ -156,15 +197,13 @@ describe('inputs/drivers/launchpad-mini-mk3', () => {
       mapped: true,
       color: { r: 255, g: 128, b: 0 },
     })
-    session.setFeedback('pad-11', {
+    session.setFeedback('pad-12', {
       type: 'button',
       active: false,
       matching: true,
       mapped: true,
     })
-    expect(sent).toEqual([
-      [...header, 0x03, 0x03, 11, 57, 29, 0, 0xf7],
-      [0x90, 11, 2],
-    ])
+    session.flush?.()
+    expect(sent).toEqual([lighting([0x03, 11, 57, 29, 0], [0x00, 12, 2])])
   })
 })
