@@ -92,8 +92,8 @@ const stopAll = () => {
 
 const togglePaused = () => setPaused(!apiState.paused)
 
-const changeGlobalSpeed = (speed: number) =>
-  setGlobalSpeed(ensureBetween(speed, globalSpeedMax, globalSpeedMin))
+const changeGlobalSpeed = (speed: number, tapped?: boolean) =>
+  setGlobalSpeed(ensureBetween(speed, globalSpeedMax, globalSpeedMin), tapped)
 
 // relative to the server state
 const doubleGlobalSpeed = () => changeGlobalSpeed(apiState.globalSpeed / 2)
@@ -108,7 +108,7 @@ export const ControlsWidget = ({ ...passThrough }: ControlsWidgetProps) => {
   ])
   const paused = useApiState('paused')
   const globalSpeed = useApiState('globalSpeed')
-  const tapSync = useTapSync(changeGlobalSpeed)
+  const tapSync = useTapSync(speed => changeGlobalSpeed(speed, true))
 
   return (
     <Widget title="Controls" icon={iconControl} {...passThrough}>

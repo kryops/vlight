@@ -226,6 +226,12 @@ export interface ApiPauseMessage {
 export interface ApiGlobalSpeedMessage {
   type: 'global-speed'
   speed: number
+
+  /**
+   * Whether the speed was set by tap sync,
+   * so the beat is aligned to the time the message is received.
+   */
+  tapped?: boolean
 }
 
 // Incoming messages

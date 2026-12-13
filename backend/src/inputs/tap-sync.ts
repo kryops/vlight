@@ -6,6 +6,7 @@ import {
 } from '@vlight/types'
 import {
   getLiveChaseFadeRatio,
+  getLiveChaseSpeed,
   globalSpeedMax,
   globalSpeedMin,
   liveChaseMaxSpeed,
@@ -14,14 +15,24 @@ import {
   liveMemoryGradientMinSpeed,
   liveMovementMaxSpeed,
   liveMovementMinSpeed,
+  isBeatFlashActive,
+  isStepFlashActive,
   registerTap,
 } from '@vlight/controls'
 import { assertNever, ensureBetween } from '@vlight/utils'
 
 import { handleApiMessage } from '../services/api'
 import { liveMemories } from '../controls/memories'
-import { liveChases } from '../controls/chases/live-chases'
+import {
+  getLiveChaseLastStep,
+  liveChases,
+} from '../controls/chases/live-chases'
 import { liveMovements } from '../controls/movements/live-movements'
+import {
+  getGlobalBeatAnchor,
+  getGlobalSpeed,
+  isPaused,
+} from '../controls/global'
 
 /** Times of the previous taps (in ms) by tap sync ID. */
 const tapTimes = new Map<string, number[]>()
@@ -30,6 +41,7 @@ function setGlobalSpeed(speed: number) {
   handleApiMessage({
     type: 'global-speed',
     speed: ensureBetween(speed, globalSpeedMax, globalSpeedMin),
+    tapped: true,
   })
 }
 
@@ -146,5 +158,41 @@ export function tapSync(
 export function forgetTaps(keep?: (id: string) => boolean): void {
   for (const id of tapTimes.keys()) {
     if (!keep?.(id)) tapTimes.delete(id)
+  }
+}
+
+/**
+ * Returns whether a tap sync button should flash at the given time:
+ * - global speed: on each beat
+ * - live chase: on each step of the first chase that is turned on
+ *
+ * Fast speeds only flash every n-th beat/step.
+ */
+export function isTapSyncFlashing(
+  target: TapSyncTarget,
+  now = Date.now()
+): boolean {
+  switch (target.type) {
+    case 'global-speed':
+      if (isPaused()) return false
+      return isBeatFlashActive(
+        (now - getGlobalBeatAnchor()) / 1000,
+        getGlobalSpeed()
+      )
+
+    case 'live-chase': {
+      const id = target.ids?.find(id => liveChases.get(id)?.on)
+      const liveChase = id === undefined ? undefined : liveChases.get(id)
+      const lastStep = id === undefined ? undefined : getLiveChaseLastStep(id)
+      if (!liveChase || !lastStep) return false
+      return isStepFlashActive(
+        lastStep.index,
+        (now - lastStep.time) / 1000,
+        getLiveChaseSpeed(liveChase, getGlobalSpeed())
+      )
+    }
+
+    default:
+      return false
   }
 }

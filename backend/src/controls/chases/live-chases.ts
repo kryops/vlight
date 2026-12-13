@@ -88,6 +88,23 @@ const resetProgressKeys: (keyof LiveChase)[] = [
 
 const preparedStates: Map<IdType, LiveChasePreparedState> = new Map()
 
+/** A step the chase advanced by. */
+export interface LiveChaseStep {
+  /** Index of the step, counting up from the first step. */
+  index: number
+
+  /** Time of the step (in ms). */
+  time: number
+}
+
+/** The last step of each chase, e.g. to flash tap sync buttons. */
+const lastSteps: Map<IdType, LiveChaseStep> = new Map()
+
+/** Returns the last step the given chase advanced by. */
+export function getLiveChaseLastStep(id: IdType): LiveChaseStep | undefined {
+  return lastSteps.get(id)
+}
+
 /**
  * The outgoing DMX universes for all live chases.
  * Unlike the {@link LiveChasePreparedState.fullUniverse}, these universes may be faded.
@@ -208,6 +225,12 @@ function recomputeLiveChase(id: IdType, advance = true) {
     advance
   )
   preparedStates.set(id, preparedState)
+  if (advance) {
+    lastSteps.set(id, {
+      index: (lastSteps.get(id)?.index ?? -1) + 1,
+      time: preparedState.computedTime,
+    })
+  }
   const { fullUniverse, activeMembers } = preparedState
   const targetWeights = getTargetOverrideWeights(liveChase, activeMembers)
 
@@ -321,6 +344,7 @@ function deleteLiveChase(id: IdType) {
   removeInterval(id)
   removeOutgoingUniverse(id)
   preparedStates.delete(id)
+  lastSteps.delete(id)
 }
 
 function removeOutgoingUniverse(id: IdType) {

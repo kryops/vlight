@@ -109,6 +109,10 @@ export {
   getLiveMovementSpeed,
   getLiveMemoryGradientSpeed,
   registerTap,
+  speedFlashDuration,
+  getSpeedFlashDivider,
+  isStepFlashActive,
+  isBeatFlashActive,
 } from './speed'
 export {
   type InputControlKind,

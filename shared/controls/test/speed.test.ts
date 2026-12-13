@@ -8,7 +8,10 @@ import {
   getClosestGlobalSpeedFactor,
   getLiveChaseFade,
   getLiveChaseSpeed,
+  getSpeedFlashDivider,
   getSyncedSpeed,
+  isBeatFlashActive,
+  isStepFlashActive,
   registerTap,
 } from '../src'
 
@@ -119,5 +122,35 @@ describe('registerTap', () => {
 
   it('starts over when going much slower', () => {
     expect(tapAll([0, 200, 400, 1400]).speed).toBeUndefined()
+  })
+})
+
+describe('speed flash', () => {
+  it('flashes every n-th beat/step for fast speeds', () => {
+    expect(getSpeedFlashDivider(1)).toBe(1)
+    expect(getSpeedFlashDivider(0.2)).toBe(1)
+    expect(getSpeedFlashDivider(0.15)).toBe(2)
+    expect(getSpeedFlashDivider(0.04)).toBe(8)
+  })
+
+  it('flashes shortly after a step', () => {
+    expect(isStepFlashActive(3, 0, 1)).toBe(true)
+    expect(isStepFlashActive(3, 0.05, 1)).toBe(true)
+    expect(isStepFlashActive(3, 0.1, 1)).toBe(false)
+    expect(isStepFlashActive(3, -0.01, 1)).toBe(false)
+    // only every 2nd step
+    expect(isStepFlashActive(3, 0, 0.15)).toBe(false)
+    expect(isStepFlashActive(4, 0, 0.15)).toBe(true)
+    expect(isStepFlashActive(0, 0, 0)).toBe(false)
+  })
+
+  it('flashes on each beat after the anchor', () => {
+    expect(isBeatFlashActive(0, 0.5)).toBe(true)
+    expect(isBeatFlashActive(0.2, 0.5)).toBe(false)
+    expect(isBeatFlashActive(1.55, 0.5)).toBe(true)
+    expect(isBeatFlashActive(1.65, 0.5)).toBe(false)
+    // only every 2nd beat
+    expect(isBeatFlashActive(0.15, 0.15)).toBe(false)
+    expect(isBeatFlashActive(0.3, 0.15)).toBe(true)
   })
 })

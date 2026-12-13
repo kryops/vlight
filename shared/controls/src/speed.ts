@@ -208,3 +208,44 @@ export function registerTap(
     (newTaps[newTaps.length - 1] - newTaps[0]) / 1000 / (newTaps.length - 1)
   return { taps: newTaps, speed: speed || undefined }
 }
+
+/** How long a beat/step is flashed on input devices (in seconds). */
+export const speedFlashDuration = 0.1
+
+/** Shortest time between two flashes (in seconds); faster speeds only flash every n-th beat/step. */
+export const speedFlashMinInterval = 0.2
+
+/** Returns after how many beats/steps of the given duration to flash (a power of 2). */
+export function getSpeedFlashDivider(period: number): number {
+  let divider = 1
+  while (period * divider < speedFlashMinInterval) divider *= 2
+  return divider
+}
+
+/**
+ * Returns whether to flash for a step (or beat).
+ *
+ * @param step index of the current step
+ * @param elapsed time since the current step in seconds
+ * @param period duration of a step in seconds
+ */
+export function isStepFlashActive(
+  step: number,
+  elapsed: number,
+  period: number
+): boolean {
+  if (period <= 0 || elapsed < 0 || elapsed >= speedFlashDuration) return false
+  return step % getSpeedFlashDivider(period) === 0
+}
+
+/**
+ * Returns whether to flash for a beat.
+ *
+ * @param elapsed time since a beat in seconds
+ * @param period duration of a beat in seconds
+ */
+export function isBeatFlashActive(elapsed: number, period: number): boolean {
+  if (period <= 0) return false
+  const beat = Math.floor(elapsed / period)
+  return isStepFlashActive(beat, Math.max(0, elapsed - beat * period), period)
+}

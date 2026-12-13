@@ -203,10 +203,14 @@ export function getApiPauseMessage(paused: boolean): ApiPauseMessage {
   }
 }
 
-export function getApiGlobalSpeedMessage(speed: number): ApiGlobalSpeedMessage {
+export function getApiGlobalSpeedMessage(
+  speed: number,
+  tapped?: boolean
+): ApiGlobalSpeedMessage {
   return {
     type: 'global-speed',
     speed,
+    ...(tapped && { tapped }),
   }
 }
 

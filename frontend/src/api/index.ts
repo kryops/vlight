@@ -293,8 +293,8 @@ export function setPaused(paused: boolean): void {
  * Sets the global speed (duration of a beat in seconds) that live chases,
  * live memories and live movements can opt in to.
  */
-export function setGlobalSpeed(speed: number): void {
-  sendApiMessage(getApiGlobalSpeedMessage(speed))
+export function setGlobalSpeed(speed: number, tapped?: boolean): void {
+  sendApiMessage(getApiGlobalSpeedMessage(speed, tapped))
 }
 
 /**

@@ -49,7 +49,7 @@ export const LiveChaseWidgetTopControls = ({
 
   // When synced to the global speed, tapping syncs the global beat instead
   const tapSync = useTapSync(speed =>
-    state.globalSpeed ? setGlobalSpeed(speed) : updateSpeed({ speed })
+    state.globalSpeed ? setGlobalSpeed(speed, true) : updateSpeed({ speed })
   )
 
   const step = () => setLiveChaseStep(id)

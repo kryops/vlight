@@ -30,7 +30,7 @@ import {
   openMidiConnection,
 } from './midi'
 import { inputDeviceStatuses } from './state'
-import { forgetTaps, tapSync } from './tap-sync'
+import { forgetTaps, isTapSyncFlashing, tapSync } from './tap-sync'
 
 /** How often to look for connected or disconnected devices (in ms). */
 const portScanInterval = 2000
@@ -334,9 +334,10 @@ function getButtonFeedback(
     case 'tap-sync':
       return {
         type: 'button',
-        active: pressedTapSyncButtons.has(
-          getInlineButtonId(deviceId, controlId)
-        ),
+        // flashes in the speed of the target
+        active:
+          pressedTapSyncButtons.has(getInlineButtonId(deviceId, controlId)) ||
+          isTapSyncFlashing(mapping.target),
         mapped: true,
         ...(mapping.color && { color: mapping.color }),
       }

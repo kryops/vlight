@@ -5,7 +5,7 @@ Do not hesitate to change state (try to revert any changes as good as possible),
 
 Don't be alarmed when state changed between turns, I like to verify any changes manually.
 
-After changes, add VERY BRIEF changelog entries. Multi-turn refinements in one session still only create one entry for each feature.
+After changes, add VERY BRIEF changelog entries. Multi-turn refinements in one session still only create one entry for each feature. Do not add a changelog entry for a change to a feature that was itself only introduced in the same month.
 
 Also add E2E tests for new functionality, preferring extending existing suites where it makes sense.
 

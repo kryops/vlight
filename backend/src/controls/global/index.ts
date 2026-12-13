@@ -20,6 +20,9 @@ let paused = false
 
 let globalSpeed = defaultGlobalSpeed
 
+/** Time of a global beat (in ms), set by tap sync. */
+let globalBeatAnchor = Date.now()
+
 const pauseHandlers: PauseHandler[] = []
 
 const globalSpeedHandlers: GlobalSpeedHandler[] = []
@@ -46,6 +49,20 @@ export function getGlobalSpeed(): number {
 }
 
 /**
+ * Returns the time of a global beat (in ms).
+ *
+ * The beats continue from there in the global speed.
+ */
+export function getGlobalBeatAnchor(): number {
+  return globalBeatAnchor
+}
+
+/** Sets the time of a global beat (in ms), e.g. the last tap of tap sync. */
+export function setGlobalBeatAnchor(time: number): void {
+  globalBeatAnchor = time
+}
+
+/**
  * Registers a handler that is called when the global speed changes.
  */
 export function registerGlobalSpeedHandler(handler: GlobalSpeedHandler): void {
@@ -69,6 +86,11 @@ function setGlobalSpeed(newSpeed: number): boolean {
 
   logger.debug('global speed', speed)
 
+  // keep the phase of the current beat
+  const now = Date.now()
+  const phase = ((now - globalBeatAnchor) / 1000 / globalSpeed) % 1
+  globalBeatAnchor = now - phase * speed * 1000
+
   globalSpeed = speed
   globalSpeedHandlers.forEach(handler => handler(speed))
 
@@ -80,7 +102,9 @@ function handlePauseApiMessage(message: ApiPauseMessage): boolean {
 }
 
 function handleGlobalSpeedApiMessage(message: ApiGlobalSpeedMessage): boolean {
-  return setGlobalSpeed(message.speed)
+  const changed = setGlobalSpeed(message.speed)
+  if (message.tapped) setGlobalBeatAnchor(Date.now())
+  return changed
 }
 
 function reload(reloadState?: boolean) {
