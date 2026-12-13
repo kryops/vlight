@@ -60,6 +60,8 @@ export interface VLightConfiguration {
    * The HTTP port the server listens on.
    *
    * Can be overridden with the `VLIGHT_HTTP_PORT` environment variable.
+   * The `VLIGHT_PORT_OFFSET` environment variable is added to the configured port
+   * (e.g. to run multiple instances in parallel).
    *
    * Defaults to 8000.
    */
@@ -168,6 +170,13 @@ export interface VLightConfiguration {
    * Defaults to 20 (= 50fps).
    */
   devicesFlushInterval: number
+
+  /**
+   * Controls whether input devices (e.g. MIDI controllers) are connected.
+   *
+   * Defaults to `true`.
+   */
+  enableInputDevices: boolean
 }
 
 /**
@@ -205,11 +214,17 @@ export const statePersistenceFlushInterval = c(
 )
 export const readOnly = c('readOnly', false)
 
+/**
+ * Set the `VLIGHT_DISABLE_DEVICES` environment variable to disable all
+ * output and input devices, e.g. for running a second instance in parallel.
+ */
+const devicesDisabled = !!process.env.VLIGHT_DISABLE_DEVICES
+
 // Clients
 
 export const httpPort = process.env.VLIGHT_HTTP_PORT
   ? Number(process.env.VLIGHT_HTTP_PORT)
-  : c('httpPort', 8000)
+  : c('httpPort', 8000) + Number(process.env.VLIGHT_PORT_OFFSET ?? 0)
 export const socketFlushInterval = c('socketFlushInterval', 50)
 export const multiChannelUniverseFlushThreshold = c(
   'multiChannelUniverseFlushThreshold',
@@ -218,18 +233,26 @@ export const multiChannelUniverseFlushThreshold = c(
 
 // Devices
 
-export const enableVLightDevices = c('enableVLightDevices', true)
+export const enableVLightDevices =
+  !devicesDisabled && c('enableVLightDevices', true)
 export const tcpPort = c('tcpPort', 43235)
 export const udpPort = c('udpPort', 43234)
 export const udpMulticastAddress = c('udpMulticastAddress', '224.0.0.244')
 export const udpUniverseInterval = c('udpUniverseInterval', 1000)
 
-export const enableArtNetDevices = c('enableArtNetDevices', true)
+export const enableArtNetDevices =
+  !devicesDisabled && c('enableArtNetDevices', true)
 export const artnetHost = c('artnetHost', '255.255.255.255')
 export const artnetUniverse = c('artnetUniverse', 0)
 
-export const enableUsbDmxDevices = c('enableUsbDmxDevices', true)
+export const enableUsbDmxDevices =
+  !devicesDisabled && c('enableUsbDmxDevices', true)
 export const usbDmxVid = c('usbDmxVid', 1204)
 export const usbDmxPid = c('usbDmxPid', 3871)
 
 export const devicesFlushInterval = c('devicesFlushInterval', 20)
+
+// Inputs
+
+export const enableInputDevices =
+  !devicesDisabled && c('enableInputDevices', true)

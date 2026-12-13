@@ -7,6 +7,10 @@ import wyw from '@wyw-in-js/vite'
 import browserslist from 'browserslist'
 import { defineConfig } from 'vite-plus'
 
+// e.g. to run multiple instances in parallel, see AGENTS.md
+const portOffset = Number(process.env.VLIGHT_PORT_OFFSET ?? 0)
+const backendPort = 8000 + portOffset
+
 export default defineConfig({
   root: import.meta.dirname,
   resolve: {
@@ -46,12 +50,14 @@ export default defineConfig({
     sourcemap: true,
   },
   server: {
-    port: 8001,
+    port: 8001 + portOffset,
+    strictPort: true,
+    // set BROWSER=none to disable
     open: true,
     allowedHosts: true,
     proxy: {
-      '/api': 'http://localhost:8000/',
-      '/websocket': { target: 'ws://localhost:8000/', ws: true },
+      '/api': `http://localhost:${backendPort}/`,
+      '/websocket': { target: `ws://localhost:${backendPort}/`, ws: true },
     },
   },
 })

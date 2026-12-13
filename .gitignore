@@ -175,6 +175,9 @@ e2e/test-results
 e2e/playwright-report
 e2e/blob-report
 
+# Claude Code worktrees
+.claude/worktrees
+
 # yarn 3
 .pnp.*
 .yarn/*

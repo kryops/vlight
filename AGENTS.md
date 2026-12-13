@@ -17,3 +17,11 @@ Also check the frontend build output for React compiler warnings; the lint rules
 
 E2E tests run against the built frontend, so build first after changes.
  
+## Worktrees / parallel sessions
+
+When working in a git worktree (or otherwise next to a running dev server):
+
+- Run `yarn install` first (also builds everything)
+- Start the dev server with `VLIGHT_PORT_OFFSET=<n> VLIGHT_DISABLE_DEVICES=1 BROWSER=none yarn dev`
+  - Pick an offset that is not in use, e.g. 10 → backend on 8010, frontend on 8011
+- E2E tests use random free ports and can run in parallel to other sessions

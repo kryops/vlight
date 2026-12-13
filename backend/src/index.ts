@@ -1,5 +1,7 @@
 const startTime = Date.now()
 
+import { AddressInfo } from 'node:net'
+
 import qrcode from 'qrcode-terminal'
 import sourceMapSupport from 'source-map-support'
 import { setLogLevel, logger, LogLevel } from '@vlight/utils'
@@ -64,16 +66,20 @@ async function init() {
   initInputs()
 
   await new Promise<void>(resolve => httpServer.listen(httpPort, resolve))
+  // differs from the configured port if that is 0 (random free port)
+  const { port } = httpServer.address() as AddressInfo
+  // e.g. for the E2E tests to know where to connect to
+  process.send?.({ type: 'listening', port })
 
   const startDuration = (Date.now() - startTime) / 1000
   logger.info(
-    `vLight started on http://127.0.0.1:${httpPort} (took ${startDuration}s)`
+    `vLight started on http://127.0.0.1:${port} (took ${startDuration}s)`
   )
 
   const networkIp = getLocalNetworkIp()
   // the QR code is only useful when someone is watching the console
   if (networkIp && process.stdout.isTTY) {
-    const networkAddress = `http://${networkIp}:${httpPort}`
+    const networkAddress = `http://${networkIp}:${port}`
     logger.info(`Network address: ${networkAddress}`)
 
     qrcode.generate(networkAddress, { small: true }, url => {

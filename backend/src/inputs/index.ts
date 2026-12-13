@@ -18,6 +18,7 @@ import { buttonMatchingStates, buttonStates } from '../controls/buttons/state'
 import { actionsMatch } from '../controls/actions/matching'
 import { createButtonHandler } from '../controls/buttons/handler'
 import { howLong } from '../util/time'
+import { enableInputDevices } from '../services/config'
 
 import { inputDrivers } from './drivers'
 import { InputControlFeedback, InputDriverSession } from './drivers/types'
@@ -115,6 +116,8 @@ function setStatus(id: IdType, change: Partial<InputDeviceStatus>) {
 }
 
 function connect(runtime: DeviceRuntime): boolean {
+  if (!enableInputDevices) return false
+
   const { device } = runtime
   const driver = inputDrivers[device.type]
   if (!driver) {

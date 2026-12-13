@@ -26,7 +26,7 @@ interface Fixtures {
  */
 export const test = base.extend<Fixtures>({
   server: async ({}, use, testInfo) => {
-    const server = await startServer(testInfo.parallelIndex)
+    const server = await startServer()
     await use(server)
     await server.stop()
     if (testInfo.status !== testInfo.expectedStatus) {

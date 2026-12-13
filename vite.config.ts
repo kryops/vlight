@@ -14,7 +14,7 @@ export default defineConfig({
   },
   test: {
     setupFiles: ['./shared/vitest.setup.ts'],
-    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', '.claude/**'],
     coverage: {
       include: [
         'backend/src/**/*.ts',
@@ -28,7 +28,7 @@ export default defineConfig({
   },
   lint: {
     plugins: ['oxc', 'typescript', 'unicorn', 'react', 'import', 'vitest'],
-    ignorePatterns: ['**/dist'],
+    ignorePatterns: ['**/dist', '.claude/**'],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -89,6 +89,7 @@ export default defineConfig({
       '/config',
       'node_modules',
       '.linaria-cache',
+      '.claude',
     ],
   },
 })
