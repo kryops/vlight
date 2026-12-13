@@ -35,6 +35,23 @@ export interface MemoryScene {
   pattern?: 'row' | 'alternate'
 
   /**
+   * For the `row` pattern: How often the states are repeated over the members.
+   * Gradients are applied to each repeated block separately.
+   *
+   * Defaults to 1.
+   */
+  repeat?: number
+
+  /**
+   * For the `alternate` pattern: The number of consecutive members that
+   * get the same state before alternating to the next one.
+   * Gradients still cover all members of a state.
+   *
+   * Defaults to 1.
+   */
+  alternateAfter?: number
+
+  /**
    * Controls the order in which states and gradients are applied to the scene's members.
    *
    * Defaults to `members`.

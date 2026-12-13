@@ -192,7 +192,17 @@ test('editing a live memory', async ({ app, universe }) => {
 
   await widget
     .getByRole('combobox', { name: 'Pattern' })
-    .selectOption('Alternating')
+    .selectOption('Alternate ev.')
+
+  // both members get the first state
+  const alternateAfter = widget.getByRole('spinbutton', {
+    name: 'Alternate after',
+  })
+  await alternateAfter.fill('2')
+  await universe.expectChannels({ 4: 255, 8: 255 })
+  // clearing resets to the default
+  await alternateAfter.fill('')
+  await universe.expectChannels({ 4: 255, 8: 0 })
 
   await app.button('Remove state', widget).last().click()
   await universe.expectChannels({ 4: 255, 8: 255 })

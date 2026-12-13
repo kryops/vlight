@@ -5,6 +5,7 @@ import { Icon } from '../../../../ui/icons/icon'
 import { iconAdd, iconDelete } from '../../../../ui/icons'
 import { baseline, iconShade } from '../../../../ui/styles'
 import { Select, SelectEntry } from '../../../../ui/forms/select'
+import { NumberInput } from '../../../../ui/forms/typed-input'
 import { fixtureOrderEntries } from '../../../../ui/forms/fixture-order-entries'
 import { getMemorySceneStatePreviewBackground } from '../../../../util/memories'
 import { showDialogWithReturnValue } from '../../../../ui/overlays/dialog'
@@ -37,14 +38,20 @@ const stateStyle = css`
   cursor: pointer;
 `
 
+const patternAmountInput = css`
+  width: ${baseline(12)};
+  margin-left: ${baseline()};
+`
+
 const memoryScenePatternEntries: SelectEntry<MemoryScene['pattern']>[] = [
   {
     value: 'row',
-    label: 'In a row',
+    // the amount input follows directly, and the select's width stays the same
+    label: 'In a row ×',
   },
   {
     value: 'alternate',
-    label: 'Alternating',
+    label: 'Alternate ev.',
   },
 ]
 
@@ -122,6 +129,22 @@ export const MemorySceneEditor = ({
   const changePattern = (newValue: MemoryScene['pattern'] | undefined): void =>
     onChange({ ...scene, pattern: newValue }, scene)
 
+  /**
+   * Clearing the input resets to the default (written explicitly, as `undefined`
+   * would get lost when merging live memory changes). Ignores invalid input.
+   */
+  const changeAmount =
+    (key: 'repeat' | 'alternateAfter') => (newValue: number | undefined) => {
+      if (newValue === undefined || newValue >= 1) {
+        onChange({ ...scene, [key]: newValue ?? 1 }, scene)
+      }
+    }
+
+  const isAlternate = scene.states.length >= 2 && scene.pattern === 'alternate'
+  // a single gradient can still be repeated
+  const showPatternAmount =
+    scene.states.length >= 2 || scene.states.some(it => Array.isArray(it))
+
   const changeOrder = (newValue: MemoryScene['order'] | undefined): void =>
     onChange({ ...scene, order: newValue }, scene)
 
@@ -153,15 +176,43 @@ export const MemorySceneEditor = ({
             onClick={addState}
           />
         </div>
-        {scene.states.length >= 2 && (
+        {showPatternAmount && (
           <div>
-            <Select
-              aria-label="Pattern"
-              entries={memoryScenePatternEntries}
-              // display the defaults instead of letting the select write them back
-              value={scene.pattern ?? 'row'}
-              onChange={changePattern}
-            />
+            {scene.states.length >= 2 && (
+              <Select
+                aria-label="Pattern"
+                entries={memoryScenePatternEntries}
+                // display the defaults instead of letting the select write them back
+                value={scene.pattern ?? 'row'}
+                onChange={changePattern}
+              />
+            )}
+            {isAlternate ? (
+              <NumberInput
+                aria-label="Alternate after"
+                title="Number of consecutive members with the same state"
+                className={patternAmountInput}
+                value={scene.alternateAfter ?? 1}
+                onChange={changeAmount('alternateAfter')}
+                min={1}
+                step={1}
+                placeholder="1"
+              />
+            ) : (
+              <>
+                {scene.states.length < 2 && 'Repeat'}
+                <NumberInput
+                  aria-label="Repeat"
+                  title="Number of times the states are repeated"
+                  className={patternAmountInput}
+                  value={scene.repeat ?? 1}
+                  onChange={changeAmount('repeat')}
+                  min={1}
+                  step={1}
+                  placeholder="1"
+                />
+              </>
+            )}
           </div>
         )}
         <div>

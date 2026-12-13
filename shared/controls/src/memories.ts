@@ -46,12 +46,88 @@ function getMemorySceneFixtureOrder(
   return orderFixtures(memberFixtures, scene.order)
 }
 
+/**
+ * Information about a group of members that share a state
+ * and a gradient range:
+ * - `row` pattern: each repeated block
+ * - `alternate` pattern: all members of a state
+ */
 export interface MemorySceneStateInfo {
+  /** Minimum coordinate of the group's fixtures (only for coordinate order). */
   min: number
+  /** Maximum coordinate of the group's fixtures (only for coordinate order). */
   max: number
+  /** Position of the first member of the group (see {@link getPatternPosition}). */
   firstForState: number
+  /** Position of the last member of the group (see {@link getPatternPosition}). */
   lastForState: number
   orderedFixtures: Fixture[]
+}
+
+function getPositiveInteger(value: number | undefined): number {
+  return Math.max(1, Math.floor(value ?? 1))
+}
+
+function getEffectivePattern(scene: MemoryScene): ScenePattern {
+  // alternating with a single state is the same as a row without repetition
+  return scene.pattern === ScenePattern.Alternate && scene.states.length > 1
+    ? ScenePattern.Alternate
+    : ScenePattern.Row
+}
+
+interface PatternPosition {
+  stateIndex: number
+  /** Index of the group within the scene's state info. */
+  groupIndex: number
+  /** Position within the group's `firstForState` / `lastForState` range. */
+  position: number
+}
+
+/**
+ * Returns the amount of groups, the members per group (row) or
+ * the maximum members per state (alternate).
+ */
+function getPatternDimensions(scene: MemoryScene, numMembers: number) {
+  const numStates = scene.states.length
+  if (getEffectivePattern(scene) === ScenePattern.Alternate) {
+    const alternateAfter = getPositiveInteger(scene.alternateAfter)
+    return {
+      numGroups: numStates,
+      alternateAfter,
+      // not reduced for states with less members, so gradients align between states
+      maxMembersPerState:
+        Math.ceil(numMembers / (numStates * alternateAfter)) * alternateAfter,
+      membersPerGroup: 0,
+    }
+  }
+  const numGroups = numStates * getPositiveInteger(scene.repeat)
+  return {
+    numGroups,
+    alternateAfter: 1,
+    maxMembersPerState: 0,
+    membersPerGroup: Math.ceil(numMembers / numGroups),
+  }
+}
+
+function getPatternPosition(
+  scene: MemoryScene,
+  index: number,
+  dimensions: ReturnType<typeof getPatternDimensions>
+): PatternPosition {
+  const numStates = scene.states.length
+  if (getEffectivePattern(scene) === ScenePattern.Alternate) {
+    const { alternateAfter } = dimensions
+    const run = Math.floor(index / alternateAfter)
+    const stateIndex = run % numStates
+    return {
+      stateIndex,
+      groupIndex: stateIndex,
+      position:
+        Math.floor(run / numStates) * alternateAfter + (index % alternateAfter),
+    }
+  }
+  const groupIndex = Math.floor(index / dimensions.membersPerGroup)
+  return { stateIndex: groupIndex % numStates, groupIndex, position: index }
 }
 
 export function getMemorySceneStateInfo(
@@ -65,8 +141,8 @@ export function getMemorySceneStateInfo(
   if (!numStates) return []
 
   const isOrderedByCoords = getIsOrderedByCoords(scene)
-
-  const membersPerState = Math.ceil(numMembers / numStates)
+  const dimensions = getPatternDimensions(scene, numMembers)
+  const isAlternate = getEffectivePattern(scene) === ScenePattern.Alternate
 
   const getMinCoord = (fixtures: Fixture[]) =>
     isOrderedByCoords
@@ -78,45 +154,41 @@ export function getMemorySceneStateInfo(
       ? Math.max(...fixtures.map(it => getOrderValue(it, scene.order)))
       : 100
 
-  return Array.from({ length: numStates })
+  return Array.from({ length: dimensions.numGroups })
     .fill(undefined)
-    .map((_, stateIndex) => {
-      switch (scene.pattern) {
-        case ScenePattern.Alternate: {
-          const firstForState = stateIndex
-          // can be higher than numMembers
-          const lastForState = (membersPerState - 1) * numStates + stateIndex
-          const stateFixtures = orderedFixtures.filter(
-            (_, index) => index % numStates === stateIndex
-          )
-          return {
-            min: getMinCoord(stateFixtures),
-            max: getMaxCoord(stateFixtures),
-            firstForState,
-            lastForState,
-            orderedFixtures,
-          }
+    .map((_, groupIndex) => {
+      if (isAlternate) {
+        const groupFixtures = orderedFixtures.filter(
+          (_, index) =>
+            getPatternPosition(scene, index, dimensions).groupIndex ===
+            groupIndex
+        )
+        return {
+          min: getMinCoord(groupFixtures),
+          max: getMaxCoord(groupFixtures),
+          firstForState: 0,
+          lastForState: dimensions.maxMembersPerState - 1,
+          orderedFixtures,
         }
-        case ScenePattern.Row:
-        default: {
-          const firstForState = stateIndex * membersPerState
-          const lastForState = ensureBetween(
-            firstForState + membersPerState - 1,
-            0,
-            numMembers - 1
-          )
-          const stateFixtures = orderedFixtures.slice(
-            firstForState,
-            lastForState + 1
-          )
-          return {
-            min: getMinCoord(stateFixtures),
-            max: getMaxCoord(stateFixtures),
-            firstForState,
-            lastForState,
-            orderedFixtures,
-          }
-        }
+      }
+
+      const { membersPerGroup } = dimensions
+      const firstForState = groupIndex * membersPerGroup
+      const lastForState = ensureBetween(
+        firstForState + membersPerGroup - 1,
+        0,
+        numMembers - 1
+      )
+      const groupFixtures = orderedFixtures.slice(
+        firstForState,
+        lastForState + 1
+      )
+      return {
+        min: getMinCoord(groupFixtures),
+        max: getMaxCoord(groupFixtures),
+        firstForState,
+        lastForState,
+        orderedFixtures,
       }
     })
 }
@@ -157,21 +229,20 @@ export function getStateIndexAndFractionFor({
     ? memberIndex
     : stateInfo[0].orderedFixtures.indexOf(fixture)
 
-  const membersPerState = Math.ceil(numMembers / numStates)
+  const { stateIndex, groupIndex, position } = getPatternPosition(
+    scene,
+    finalIndex,
+    getPatternDimensions(scene, numMembers)
+  )
 
-  const stateIndex =
-    scene.pattern === ScenePattern.Alternate
-      ? finalIndex % numStates
-      : Math.floor(finalIndex / membersPerState)
+  if (!stateInfo[groupIndex]) return [stateIndex, 0]
 
-  if (!stateInfo[stateIndex]) return [stateIndex, 0]
-
-  const { min, max, firstForState, lastForState } = stateInfo[stateIndex]
+  const { min, max, firstForState, lastForState } = stateInfo[groupIndex]
   const fraction = gradientIgnoreFixtureOffset
     ? 0
     : isOrderedByCoords
       ? valueToFraction(getOrderValue(fixture, scene.order), min, max)
-      : valueToFraction(finalIndex, firstForState, lastForState)
+      : valueToFraction(position, firstForState, lastForState)
 
   return [stateIndex, overflowBetween(fraction + gradientOffset, 0, 1)]
 }

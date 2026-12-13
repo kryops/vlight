@@ -96,6 +96,8 @@ const maxCrossfadeDepth = 3
 const baseStateKeys = [
   'members',
   'pattern',
+  'repeat',
+  'alternateAfter',
   'states',
   'order',
   'gradientIgnoreFixtureOffset',
@@ -372,6 +374,8 @@ function handleApiMessage(message: ApiLiveMemoryMessage): boolean {
       message.state.pattern ||
       message.state.states ||
       message.state.order ||
+      message.state.repeat !== undefined ||
+      message.state.alternateAfter !== undefined ||
       message.state.gradientIgnoreFixtureOffset !== undefined) &&
     (!existing || !hasSameBaseState(existing, liveMemory))
 

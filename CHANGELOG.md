@@ -10,6 +10,7 @@
 - Live chases: Mirror mode (pairs of members from the center outwards) and fill edges (fill up, then reduce from the other end; ping-pong: same end; "fill all" ignores the light amount)
 - Programmable buttons and input device button mappings indicate when the current state already matches their actions (bar on the button, half brightness on Launchpads)
 - Fixture selection: select by channel types
+- Memories and live memories: Repeat states in a row n times (gradients per block), alternate after n members
 - Action editors (buttons, sequences, input mappings): existing actions are collapsed to a short summary, click to expand
 - Fixture types: Import from the QLC+ fixture library
 - Fixed: Moving multiple faders of the same fixture/group at the same time could lose updates

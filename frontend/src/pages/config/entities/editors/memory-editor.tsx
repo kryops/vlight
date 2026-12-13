@@ -119,47 +119,50 @@ export function MemoryEditor({
         right={
           <>
             <MemoryPreview scenes={scenes.value} displayFixtureOrder />
-            <Button
-              icon={iconLight}
-              onDown={async () => {
-                const on = apiState.memories[entry.id]?.on ?? false
-                const memory =
-                  apiState.rawMasterData?.memories.find(
-                    it => it.id === entry.id
-                  ) ?? entry
+            {/* own block so the button does not end up next to the map */}
+            <div>
+              <Button
+                icon={iconLight}
+                onDown={async () => {
+                  const on = apiState.memories[entry.id]?.on ?? false
+                  const memory =
+                    apiState.rawMasterData?.memories.find(
+                      it => it.id === entry.id
+                    ) ?? entry
 
-                setOnBeforePreview(on)
-                editEntity(
-                  'memories',
-                  {
-                    ...memory,
-                    scenes: scenes.value,
-                    id: previewId,
-                    name: '(Preview)',
-                  },
-                  true
-                )
+                  setOnBeforePreview(on)
+                  editEntity(
+                    'memories',
+                    {
+                      ...memory,
+                      scenes: scenes.value,
+                      id: previewId,
+                      name: '(Preview)',
+                    },
+                    true
+                  )
 
-                let i = 0
-                while (
-                  !getMasterDataMaps().memories.get(previewId) &&
-                  i++ < 100
-                ) {
-                  await new Promise(resolve => setTimeout(resolve, 10))
-                }
+                  let i = 0
+                  while (
+                    !getMasterDataMaps().memories.get(previewId) &&
+                    i++ < 100
+                  ) {
+                    await new Promise(resolve => setTimeout(resolve, 10))
+                  }
 
-                setMemoryState(previewId, { on: true }, true)
-                if (on) setMemoryState(entry.id, { on: false }, true)
-              }}
-              onUp={() => {
-                removeEntity('memories', previewId)
-                if (onBeforePreview) {
-                  setMemoryState(entry.id, { on: true }, true)
-                }
-              }}
-            >
-              Preview
-            </Button>
+                  setMemoryState(previewId, { on: true }, true)
+                  if (on) setMemoryState(entry.id, { on: false }, true)
+                }}
+                onUp={() => {
+                  removeEntity('memories', previewId)
+                  if (onBeforePreview) {
+                    setMemoryState(entry.id, { on: true }, true)
+                  }
+                }}
+              >
+                Preview
+              </Button>
+            </div>
           </>
         }
         rightClassName={editorPreviewColumn}

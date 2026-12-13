@@ -123,6 +123,65 @@ describe('getStateIndexAndFractionFor', () => {
   )
 })
 
+describe('getStateIndexAndFractionFor with repeat / alternateAfter', () => {
+  it.each<[Partial<MemoryScene>, number, number, number[], number[]]>([
+    // row repeated twice - gradients per block
+    [{ repeat: 2 }, 8, 2, [0, 0, 1, 1, 0, 0, 1, 1], [0, 1, 0, 1, 0, 1, 0, 1]],
+    // single gradient repeated
+    [{ repeat: 2 }, 6, 1, [0, 0, 0, 0, 0, 0], [0, 0.5, 1, 0, 0.5, 1]],
+    // alternate after 2 - gradients across all members of the state
+    [
+      { pattern: 'alternate', alternateAfter: 2 },
+      8,
+      2,
+      [0, 0, 1, 1, 0, 0, 1, 1],
+      [0, 1 / 3, 0, 1 / 3, 2 / 3, 1, 2 / 3, 1],
+    ],
+    // alternate after 2 - last one cut, position is not shrunk
+    [
+      { pattern: 'alternate', alternateAfter: 2 },
+      5,
+      2,
+      [0, 0, 1, 1, 0],
+      [0, 1 / 3, 0, 1 / 3, 2 / 3],
+    ],
+    // alternate with a single state is a row
+    [{ pattern: 'alternate', alternateAfter: 2 }, 3, 1, [0, 0, 0], [0, 0.5, 1]],
+    // the other pattern's setting is ignored
+    [{ alternateAfter: 2 }, 4, 2, [0, 0, 1, 1], [0, 1, 0, 1]],
+    [{ pattern: 'alternate', repeat: 2 }, 4, 2, [0, 1, 0, 1], [0, 0, 1, 1]],
+  ])(
+    '%p - %p members, %p states => %p / %p',
+    (
+      sceneProps,
+      numMembers,
+      numStates,
+      expectedStateIndexes,
+      expectedPositions
+    ) => {
+      const scene: MemoryScene = {
+        ...sceneProps,
+        members: Array.from({ length: numMembers }) as any,
+        states: Array.from({ length: numStates }) as any,
+      }
+      const memberFixtures = Array.from<any>({ length: numMembers }).fill({})
+      const stateInfo = getMemorySceneStateInfo(scene, memberFixtures)
+      const results = arrayRange(0, numMembers - 1, memberIndex =>
+        getStateIndexAndFractionFor({
+          scene,
+          memberIndex,
+          memberFixtures,
+          stateInfo,
+        })
+      )
+      expect(results.map(it => it[0])).toEqual(expectedStateIndexes)
+      results.forEach(([, position], index) =>
+        expect(position).toBeCloseTo(expectedPositions[index])
+      )
+    }
+  )
+})
+
 describe('getFixtureStateForGradientFraction', () => {
   it.each<[string, number, Dictionary<number>, FixtureStateGradient[]]>([
     ['linear gradient', 0, channels1, linearGradient],
