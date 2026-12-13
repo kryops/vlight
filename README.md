@@ -7,7 +7,9 @@ Simple web-based DMX lights controller.
 > This project has been used for real events, but it's not battle-tested yet, especially after the last round of AI-assisted additions. **Use at your own risk**.
 >
 > Feel free to fork and experiment - PRs welcome (though I might choose to reimplement them with my own AI).
-
+>
+> Check out the [TODO list](./TODO.md) for the roadmap of planned features.
+>
 > 🎵 Also check out this project's companion app [remote-mixer](https://github.com/kryops/remote-mixer) for remote-controlling sound mixers.
 
 ## Features
