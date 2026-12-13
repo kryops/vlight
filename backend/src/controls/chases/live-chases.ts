@@ -30,6 +30,7 @@ import { getChannelFromUniverseIndex } from '../../services/universe/utils'
 import { controlRegistry } from '../registry'
 import {
   getGlobalSpeed,
+  getGlobalBeatAnchor,
   isPaused,
   registerGlobalBeatHandler,
   registerGlobalSpeedHandler,
@@ -52,8 +53,8 @@ interface LiveChasePreparedState {
   fullUniverse: Universe
 
   /**
-   * The time this state was computed.
-   * Used to improve the behavior when the speed is changed.
+   * The time this state was computed (in ms), or the time the step was scheduled for.
+   * The next step is scheduled relative to it.
    */
   computedTime: number
 
@@ -119,19 +120,17 @@ const outgoingUniverses: Map<IdType, Universe> = new Map()
  */
 const overrideWeights: Map<IdType, Universe> = new Map()
 
-/** Intervals to step through the chases. */
-const intervals: Map<IdType, any> = new Map()
+/** Shortest time between two steps in ms (25 fps). */
+const minStepInterval = 40
 
-/**
- * Timeouts for applying the next step and starting an interval.
- * Used to improve the behavior when the speed is changed.
- */
-const timeouts: Map<IdType, any> = new Map()
+/** Timers for the next step of the chases. */
+const stepTimers: Map<IdType, ReturnType<typeof setTimeout>> = new Map()
 
 function prepareLiveChase(
   liveChase: LiveChase,
   previousState: LiveChasePreparedState | undefined,
-  advance: boolean
+  advance: boolean,
+  time: number
 ): LiveChasePreparedState {
   const { fixtureStates, progress } = getLiveChaseFixtureStates(
     liveChase,
@@ -142,7 +141,7 @@ function prepareLiveChase(
 
   return {
     fullUniverse: createUniverse(fixtureStates),
-    computedTime: Date.now(),
+    computedTime: time,
     progress,
     activeMembers: Object.keys(fixtureStates),
   }
@@ -212,8 +211,9 @@ function stopFades(id: IdType) {
  *
  * @param advance `false` to recompute the current step after changes to the chase
  *   (only relevant for ordered selection and sequential colors)
+ * @param time the time of the step (in ms), i.e. when it was scheduled for
  */
-function recomputeLiveChase(id: IdType, advance = true) {
+function recomputeLiveChase(id: IdType, advance = true, time = Date.now()) {
   logger.debug('recomputing live chase', id)
 
   const liveChase = liveChases.get(id)
@@ -224,7 +224,8 @@ function recomputeLiveChase(id: IdType, advance = true) {
   const preparedState = prepareLiveChase(
     liveChase,
     preparedStates.get(id),
-    advance
+    advance,
+    time
   )
   preparedStates.set(id, preparedState)
   if (advance) {
@@ -285,71 +286,88 @@ function recomputeLiveChase(id: IdType, advance = true) {
 }
 
 /**
- * Creates an interval to step through the chase in the configured speed.
+ * Returns the time of the next step of the chase (in ms).
  *
- * If the chase has just been recomputed, it creates a timeout first before the
- * interval is created to improve the behavior when changing the speed.
- *
- * Does nothing while paused, the interval is added when resuming.
+ * Chases that are synced to the global speed stay on the global beat grid.
  */
-function addInterval(id: IdType, liveChase: LiveChase) {
-  removeInterval(id)
+function getNextStepTime(id: IdType, liveChase: LiveChase): number {
+  const globalSpeed = getGlobalSpeed()
+  const speed = getLiveChaseSpeed(liveChase, globalSpeed)
+  const lastStepTime = preparedStates.get(id)?.computedTime ?? Date.now()
+  const next = lastStepTime + Math.max(speed * 1000, minStepInterval)
+  if (!liveChase.globalSpeed) return next
+
+  const shift = getStepAlignmentShift(
+    (next - getGlobalBeatAnchor()) / 1000,
+    speed,
+    globalSpeed
+  )
+  return next - shift * 1000
+}
+
+/**
+ * Applies the next step of the chase, and schedules the one after.
+ *
+ * @param time the time the step was scheduled for (in ms)
+ */
+function step(id: IdType, time: number) {
+  stepTimers.delete(id)
+  recomputeLiveChase(id, true, time)
+  const liveChase = liveChases.get(id)
+  if (liveChase) scheduleNextStep(id, liveChase)
+}
+
+/**
+ * Schedules the next step of the chase in the configured speed.
+ *
+ * The steps are scheduled for absolute times (relative to the last step),
+ * so they do not drift when the timers are late.
+ * A step that is already due is applied immediately.
+ *
+ * Does nothing while paused, the step is scheduled when resuming.
+ */
+function scheduleNextStep(id: IdType, liveChase: LiveChase) {
+  cancelNextStep(id)
   if (isPaused()) return
 
-  const speed = getLiveChaseSpeed(liveChase, getGlobalSpeed())
-
-  const execute = () => {
-    timeouts.delete(id)
-    recomputeLiveChase(id)
-
-    const interval = setInterval(
-      () => recomputeLiveChase(id),
-      // max speed: 25 fps
-      Math.max(speed * 1000, 40)
+  const next = getNextStepTime(id, liveChase)
+  const now = Date.now()
+  if (next <= now) step(id, now)
+  else
+    stepTimers.set(
+      id,
+      setTimeout(() => step(id, next), next - now)
     )
-
-    intervals.set(id, interval)
-  }
-
-  const lastExecution = preparedStates.get(id)?.computedTime ?? Date.now()
-  const nextExecution = lastExecution + speed * 1000
-  const timeToNextExecution = nextExecution - Date.now()
-  if (timeToNextExecution < 0) execute()
-  else timeouts.set(id, setTimeout(execute, timeToNextExecution))
 }
 
 /**
  * Shifts the steps of a running chase so that a step falls on the current time,
  * e.g. the last tap of tap sync.
+ *
+ * Chases synced to the global speed follow the global beat instead.
  */
 function alignLiveChaseToNow(id: IdType, liveChase: LiveChase) {
   const preparedState = preparedStates.get(id)
   if (!isRunning(liveChase) || isPaused() || !preparedState) return
 
-  const globalSpeed = getGlobalSpeed()
-  const shift =
-    getStepAlignmentShift(
+  if (!liveChase.globalSpeed) {
+    const shift = getStepAlignmentShift(
       (Date.now() - preparedState.computedTime) / 1000,
-      getLiveChaseSpeed(liveChase, globalSpeed),
-      liveChase.globalSpeed ? globalSpeed : undefined
-    ) * 1000
-
-  preparedStates.set(id, {
-    ...preparedState,
-    computedTime: preparedState.computedTime + shift,
-  })
-  addInterval(id, liveChase)
+      getLiveChaseSpeed(liveChase, getGlobalSpeed())
+    )
+    preparedStates.set(id, {
+      ...preparedState,
+      computedTime: preparedState.computedTime + shift * 1000,
+    })
+  }
+  scheduleNextStep(id, liveChase)
 }
 
-/** Removes the interval and/or timeout for the given chase. */
-function removeInterval(id: IdType) {
-  const existingInterval = intervals.get(id)
-  if (existingInterval) clearInterval(existingInterval)
-  intervals.delete(id)
-
-  const existingTimeout = timeouts.get(id)
-  if (existingTimeout) clearTimeout(existingTimeout)
-  timeouts.delete(id)
+/** Cancels the next step of the given chase. */
+function cancelNextStep(id: IdType) {
+  const timer = stepTimers.get(id)
+  if (timer) clearTimeout(timer)
+  stepTimers.delete(id)
 }
 
 function stopAndturnOffLiveChase(id: string) {
@@ -366,7 +384,7 @@ function stopAndturnOffLiveChase(id: string) {
 
 function deleteLiveChase(id: IdType) {
   liveChases.delete(id)
-  removeInterval(id)
+  cancelNextStep(id)
   removeOutgoingUniverse(id)
   preparedStates.delete(id)
   lastSteps.delete(id)
@@ -417,7 +435,7 @@ function handleLiveChaseApiMessage(message: ApiLiveChaseMessage): boolean {
 
   if (!liveChase.on) {
     const stop = () => {
-      removeInterval(id)
+      cancelNextStep(id)
       stopFades(id)
     }
 
@@ -453,7 +471,7 @@ function handleLiveChaseApiMessage(message: ApiLiveChaseMessage): boolean {
   })
 
   if (liveChase.stopped) {
-    removeInterval(id)
+    cancelNextStep(id)
     // We allow fading when stepping manually.
     // For the fade from a manual step to continue when other changes are made, we only actually stop
     // fading right when the chase is stopped.
@@ -466,7 +484,7 @@ function handleLiveChaseApiMessage(message: ApiLiveChaseMessage): boolean {
     // re-align existing interval with step tap
     message.step
   ) {
-    addInterval(id, liveChase)
+    scheduleNextStep(id, liveChase)
   }
 
   if (message.tapped) alignLiveChaseToNow(id, liveChase)
@@ -494,8 +512,7 @@ function isRunning(liveChase: LiveChase) {
 
 function handlePauseChange(paused: boolean) {
   if (paused) {
-    ;[...intervals.keys()].forEach(removeInterval)
-    ;[...timeouts.keys()].forEach(removeInterval)
+    ;[...stepTimers.keys()].forEach(cancelNextStep)
     return
   }
 
@@ -504,25 +521,20 @@ function handlePauseChange(paused: boolean) {
     const universe = outgoingUniverses.get(id)
     const fadingOut = !!universe && isUniverseActive(universe)
     if (isRunning(liveChase) || (fadingOut && !liveChase.stopped))
-      addInterval(id, liveChase)
+      scheduleNextStep(id, liveChase)
   }
 }
 
-/** Re-aligns the intervals of all chases that are synced to the global speed. */
-function handleGlobalSpeedChange() {
+/**
+ * Reschedules the next step of all running chases that are synced to the global speed,
+ * when the global speed changes or the global beat is tapped.
+ */
+function rescheduleGlobalSpeedChases() {
   if (isPaused()) return
 
   for (const [id, liveChase] of liveChases) {
-    if (!liveChase.globalSpeed || (!intervals.has(id) && !timeouts.has(id)))
-      continue
-    addInterval(id, liveChase)
-  }
-}
-
-/** Aligns the steps of all chases that are synced to the global speed to the tapped beat. */
-function handleGlobalBeatTap() {
-  for (const [id, liveChase] of liveChases) {
-    if (liveChase.globalSpeed) alignLiveChaseToNow(id, liveChase)
+    if (!liveChase.globalSpeed || !stepTimers.has(id)) continue
+    scheduleNextStep(id, liveChase)
   }
 }
 
@@ -532,15 +544,14 @@ function reload(reloadState?: boolean) {
   liveChases.clear()
   preparedStates.clear()
   ;[...outgoingUniverses.keys()].forEach(removeOutgoingUniverse)
-  ;[...intervals.keys()].forEach(removeInterval)
-  ;[...timeouts.keys()].forEach(removeInterval)
+  ;[...stepTimers.keys()].forEach(cancelNextStep)
 }
 
 export function initLiveChases(): void {
   controlRegistry.register({ reload })
   registerPauseHandler(handlePauseChange)
-  registerGlobalSpeedHandler(handleGlobalSpeedChange)
-  registerGlobalBeatHandler(handleGlobalBeatTap)
+  registerGlobalSpeedHandler(rescheduleGlobalSpeedChases)
+  registerGlobalBeatHandler(rescheduleGlobalSpeedChases)
   registerApiMessageHandler('live-chase', handleLiveChaseApiMessage)
 
   for (const [id, liveChase] of dictionaryToMap(
