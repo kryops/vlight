@@ -14,7 +14,11 @@ import {
 import { ensureBetween } from '@vlight/utils'
 
 import { setLiveChaseState } from '../../api'
-import { Widget, WidgetPassthrough } from '../../ui/containers/widget'
+import {
+  narrowWidgetTitleWidth,
+  Widget,
+  WidgetPassthrough,
+} from '../../ui/containers/widget'
 import { Fader } from '../../ui/controls/fader/fader'
 import { faderContainer } from '../../ui/css/fader-container'
 import { flexAuto, flexWrap } from '../../ui/css/flex'
@@ -133,6 +137,7 @@ export const StatelessLiveChaseWidget = ({
       title={title}
       onTitleClick={onTitleClick}
       turnedOn={state.on}
+      titleMaxWidth={narrowWidgetTitleWidth}
       contentClassName={flexWrap}
       titleSide={
         <LiveChaseWidgetTopControls id={id} state={state} onChange={onChange} />

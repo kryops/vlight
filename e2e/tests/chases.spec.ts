@@ -47,6 +47,23 @@ test('creating, renaming and deleting a live chase', async ({ app }) => {
   await expect(app.widget('Renamed')).toBeHidden()
 })
 
+test('long titles are truncated instead of widening the widget', async ({
+  app,
+}) => {
+  const longName =
+    'A very long live chase name that would not fit into a single line at all'
+  await addChase(app, longName)
+
+  const title = app
+    .widget(longName)
+    .getByRole('button', { name: longName, exact: true })
+  const box = await title.boundingBox()
+  expect(box!.width).toBeLessThanOrEqual(96)
+
+  // the full title is available as tooltip
+  await expect(title).toHaveAttribute('title', longName)
+})
+
 test('starting, stopping and turning off a live chase', async ({
   app,
   universe,

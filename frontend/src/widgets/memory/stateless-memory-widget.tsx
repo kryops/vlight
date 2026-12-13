@@ -4,7 +4,11 @@ import { Memory, MemoryState } from '@vlight/types'
 import { setMemoryState } from '../../api'
 import { openEntityEditorForId } from '../../pages/config/entities/editors'
 import { Button } from '../../ui/buttons/button'
-import { Widget, WidgetPassthrough } from '../../ui/containers/widget'
+import {
+  narrowWidgetTitleWidth,
+  Widget,
+  WidgetPassthrough,
+} from '../../ui/containers/widget'
 import { faderHotkeys } from '../../hooks/fader-hotkeys'
 import { Fader } from '../../ui/controls/fader/fader'
 import { verticalFlexContainer } from '../../ui/css/flex'
@@ -118,6 +122,7 @@ export const StatelessMemoryWidget = ({
       title={memory.name ?? memory.id}
       onTitleClick={display === 'flash' ? undefined : toggleOn}
       turnedOn={state.on}
+      titleMaxWidth={narrowWidgetTitleWidth}
       {...passThrough}
     >
       <div className={outerContainer}>

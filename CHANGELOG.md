@@ -14,6 +14,7 @@
 - Dynamic pages: Added multi-control widgets and fixture selection by mapping
 - Action editors (buttons, sequences, input mappings): existing actions are collapsed to a short summary, click to expand
 - Fixture types: Import from the QLC+ fixture library
+- Long widget titles are truncated (full title as tooltip) instead of widening the widget, especially for memories and live chases
 - Fixed: Moving multiple faders of the same fixture/group at the same time could lose updates
 - Fixed: Pressing programmable buttons via touch made them look toggled on
 - Fixed: Buttons with icon and text (e.g. Map Size) were higher than other buttons

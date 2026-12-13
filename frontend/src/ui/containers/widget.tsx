@@ -45,12 +45,23 @@ const widgetTitle = css`
   }
 `
 
+const titleContainer = css`
+  min-width: 0;
+`
+
 const titleLink = css`
+  display: block;
+  /* larger click target without affecting the layout */
   padding: ${baseline(2)} 0;
+  margin: ${baseline(-2)} 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 `
 
 const titleSideContainer = css`
-  margin-left: ${baseline(2)};
+  margin-left: auto;
+  padding-left: ${baseline(2)};
 `
 
 const widgetTurnedOff = css`
@@ -137,12 +148,26 @@ export interface WidgetProps {
    * CSS class name applied to the container that wraps this component's children.
    */
   contentClassName?: string
+
+  /**
+   * Maximum width of the title (CSS value).
+   * Longer titles are truncated instead of widening the widget.
+   *
+   * Defaults to {@link defaultWidgetTitleWidth}.
+   */
+  titleMaxWidth?: string
 }
 
 export type WidgetPassthrough = Pick<
   WidgetProps,
   'hotkeysActive' | 'cornerLabel'
 >
+
+/** Maximum title width for most widgets. */
+export const defaultWidgetTitleWidth = baseline(64)
+
+/** Maximum title width for widgets with narrow content. */
+export const narrowWidgetTitleWidth = baseline(24)
 
 /**
  * Generic widget component.
@@ -158,6 +183,7 @@ export function Widget({
   bottomLineColor,
   className,
   contentClassName,
+  titleMaxWidth = defaultWidgetTitleWidth,
   children,
 }: PropsWithChildren<WidgetProps>) {
   const stateClassName = turnedOn ? widgetTurnedOn : widgetTurnedOff
@@ -196,11 +222,12 @@ export function Widget({
         {cornerLabel && <div className={cornerLabelStyle}>{cornerLabel}</div>}
         {(icon || title || titleSide || turnedOn !== undefined) && (
           <div className={cx(section, widgetTitle)}>
-            <div>
+            <div className={titleContainer} style={{ maxWidth: titleMaxWidth }}>
               <Clickable
                 onClick={onTitleClick}
                 aria-pressed={onTitleClick ? turnedOn : undefined}
                 className={titleLink}
+                title={typeof title === 'string' ? title : undefined}
               >
                 {icon && (
                   <Icon
