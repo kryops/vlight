@@ -3,6 +3,8 @@
 If the dev server is reachable on http://localhost:8001, you are free to access it; prefer the Playwright MCP server.
 Do not hesitate to change state (try to revert any changes as good as possible), usually there are no actual lights connected during development.
 
+Development uses the config and projects in `config-dev` (`yarn dev` sets `VLIGHT_CONFIG_DIR`). Do not change `config`, it belongs to the users.
+
 Don't be alarmed when state changed between turns, I like to verify any changes manually.
 
 After changes, add VERY BRIEF changelog entries. Multi-turn refinements in one session still only create one entry for each feature. Do not add a changelog entry for a change to a feature that was itself only introduced in the same month.

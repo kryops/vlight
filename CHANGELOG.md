@@ -17,6 +17,7 @@
 - Programmable buttons and input device button mappings indicate when the current state already matches their actions (bar on the button, half brightness on Launchpads)
 - Action editors (buttons, sequences, input mappings): existing actions are collapsed to a short summary, click to expand
 - Long widget titles are truncated (full title as tooltip) instead of widening the widget, especially for memories and live chases
+- Development config moved to `config-dev` (used by `yarn dev`), `config` is now left to users, including `state.js`
 - Fixed: Moving multiple faders of the same fixture/group at the same time could lose updates
 - Fixed: Pressing programmable buttons via touch made them look toggled on
 - Fixed: Buttons with icon and text (e.g. Map Size) were higher than other buttons

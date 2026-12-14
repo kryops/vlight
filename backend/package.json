@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc -b ./src",
     "clean": "rimraf dist",
-    "dev": "yarn build && nodemon",
+    "dev": "yarn build && VLIGHT_CONFIG_DIR=${VLIGHT_CONFIG_DIR:-../config-dev} nodemon",
     "start": "cross-env NODE_ENV=production && node ."
   },
   "dependencies": {

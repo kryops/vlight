@@ -168,7 +168,6 @@ $RECYCLE.BIN/
 dist
 .linaria-cache
 .playwright-mcp
-config/*/state.js
 *.tsbuildinfo
 shared/types/docs
 e2e/test-results

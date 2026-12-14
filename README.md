@@ -96,6 +96,8 @@ The rest of the configuration is available in the UI:
 - Fixture types are persisted globally
 - All other entities and settings are persisted on a per-project basis
 
+The `config` directory belongs to you: it is not changed upstream (except for the initial `vlight-config.js`), so you can check in your projects and their `state.js` without running into merge conflicts. To use another directory, set the `VLIGHT_CONFIG_DIR` environment variable.
+
 ## Development
 
 Start in development mode with hot reloading:
@@ -103,6 +105,8 @@ Start in development mode with hot reloading:
 ```shellscript
 > yarn dev
 ```
+
+In development mode, the configuration and projects in `config-dev` are used instead of `config` (unless `VLIGHT_CONFIG_DIR` is set).
 
 ### E2E Tests
 

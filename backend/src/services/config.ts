@@ -182,7 +182,8 @@ export interface VLightConfiguration {
 /**
  * The directory containing the configuration and the projects.
  *
- * Can be overridden with the `VLIGHT_CONFIG_DIR` environment variable.
+ * Can be overridden with the `VLIGHT_CONFIG_DIR` environment variable
+ * (`yarn dev` defaults it to `/config-dev`).
  */
 export const configDirectoryPath = process.env.VLIGHT_CONFIG_DIR
   ? resolve(process.env.VLIGHT_CONFIG_DIR)

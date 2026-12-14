@@ -87,6 +87,7 @@ export default defineConfig({
       '*.html',
       'dist',
       '/config',
+      '/config-dev',
       'node_modules',
       '.linaria-cache',
       '.claude',
